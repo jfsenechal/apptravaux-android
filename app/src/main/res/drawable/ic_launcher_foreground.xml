@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A traffic cone, inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M51,31h6a2,2 0,0 1,1.9 1.4L61.8,42H46.2L49.1,32.4A2,2 0,0 1,51 31z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M44.7,47H63.3L66.6,58H41.4z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M39.9,63H68.1L70.2,70H75a2.5,2.5 0,0 1,2.5 2.5v2A2.5,2.5 0,0 1,75 77H33a2.5,2.5 0,0 1,-2.5 -2.5v-2A2.5,2.5 0,0 1,33 70h4.8z" />
+</vector>

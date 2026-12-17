@@ -1,0 +1,60 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Overview
+
+Android client (`be.marche.travaux`, Kotlin + Jetpack Compose) for the planning of the municipal works department. Workers sign in with an 8-digit PIN, see their tasks and send feedback (real day and duration). Planners sign in with a username and password and also create, edit and delete tasks.
+
+The backend is the Laravel project in `/var/www/apptravaux-laravel`. **Its `API.md` is the contract**: read it before changing anything in `data/remote/`. When it is not precise enough, the controllers, form requests and policies are in `app/Http/*/Api/` and `app/Policies/PlanningEntryPolicy.php` there.
+
+## Commands
+
+`java` may not be on the path of the wrapper: prefix with `JAVA_HOME=/opt/android-studio/jbr` if needed.
+
+```bash
+./gradlew assembleDebug
+./gradlew installDebug
+./gradlew testDebugUnitTest
+./gradlew testDebugUnitTest --tests "be.marche.travaux.data.PlanningApiTest"
+./gradlew testDebugUnitTest --tests "be.marche.travaux.data.PlanningApiTest.loginFailures"
+./gradlew lintDebug
+./gradlew assembleRelease      # minified by R8, unsigned
+```
+
+The API URLs come from `local.properties` (not committed); `-P<name>=<url>` overrides them for one build:
+
+- `travaux.api.url.debug`: defaults to `http://10.0.2.2:8000/api/v1/` (the development machine seen from the emulator).
+- `travaux.api.url.release`: no default. `checkReleaseApiUrl` fails the release build unless it is HTTPS and ends with `/`.
+
+For a phone connected by USB with the debug URL on `127.0.0.1:8000`, run this each time it is reconnected:
+
+```bash
+~/Android/Sdk/platform-tools/adb reverse tcp:8000 tcp:8000
+```
+
+Test accounts for the local and production servers are in `data/api.txt` (git-ignored). Only read on production: do not create, edit, delete or send feedback there.
+
+**Try the release build on a device after changing dependencies or R8 settings.** It can crash when debug works: the `packageScope` option of the project template (partial optimization) crashed at startup and was removed. To install it locally, sign the APK with the debug keystore.
+
+## Architecture
+
+Single activity, Hilt, Retrofit with kotlinx.serialization. The layering follows the sibling project `../Gstock`, but there is no database: the app is online, and repositories and view models only cache in memory.
+
+**Session.** `SessionManager` holds the `AuthState` flow and persists the token and account in private preferences, excluded from backups. `AuthInterceptor` sees it through the `TokenSource` interface (which lets the tests replace it), adds the token and, on a 401, signs out. `TravauxApp` switches between the login and the signed-in navigation from that state, so screens never handle a 401. The signed-in navigation is keyed by the token, so a new account never inherits the screens of the previous one.
+
+**Errors.** Repository calls go through `safeApiCall`, which returns `ApiResult` with a typed `ApiFailure`. Screens turn it into text with `ApiFailure.text()`. Decide from the status and the keys of `errors`, never from the message. General server messages may be in English, so only these are shown as received: `pin`, `username` and `code` at login, and `period` (overlap) in the task form.
+
+**Refreshing.** There is no event bus. `MainScreen` and `TaskScreen` reload in `LifecycleResumeEffect`, which is how lists get up to date after coming back from a feedback or a form. `PlanningRepository.known(id)` shows a task already received while it is read again. `FeedbackViewModel` and `TaskFormViewModel` always read the task first, because someone else may have changed it.
+
+**Navigation.** Typed routes are in `TravauxApp.kt`. The three tabs are state inside `MainScreen`, not destinations, and their view models are created there so that the badge of the "À compléter" tab is always up to date.
+
+## Conventions
+
+- **View models of screens with text fields expose `var uiState by mutableStateOf(...)`, not a `StateFlow`.** With a flow, the value comes back to the field too late and fast typing is scrambled. The read-only screens (week, report, task) use `StateFlow`.
+- `SaveEntry` must not have default values: an update replaces the whole task, and kotlinx.serialization omits fields equal to their default, which would clear them on the server.
+- Show or hide actions from `entry.can` and `account.canManagePlanning`; do not repeat the server's rules.
+- Do not add HTTP logging: requests carry the PIN, the password and the token.
+- The interface is only in French, in `res/values/strings.xml` (no `values-fr`). Dates are formatted with `Locale.FRENCH` in `core/Formats.kt`.
+- Colors: pink (`primary`) as in the admin panel, amber (`tertiary`) for feedback that is expected or needs attention, green (`LocalDoneColors`) for feedback already sent. Dynamic color is deliberately not used.
+- Dependencies are declared in `gradle/libs.versions.toml`.

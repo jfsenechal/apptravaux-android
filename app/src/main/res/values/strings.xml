@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
+    <string name="app_name">App Travaux</string>
+
+    <!-- Commun -->
+    <string name="action_back">Retour à l’écran précédent</string>
+    <string name="action_cancel">Annuler</string>
+    <string name="action_ok">OK</string>
+    <string name="action_retry">Réessayer</string>
+    <string name="action_close">Fermer</string>
+    <string name="error_offline">Pas de connexion au serveur. Vérifiez le réseau, puis réessayez.</string>
+    <string name="error_server">Le serveur a rencontré un problème. Réessayez dans un instant.</string>
+    <string name="error_session">Votre session a expiré. Reconnectez-vous.</string>
+    <string name="error_forbidden">Vous ne pouvez pas effectuer cette action sur cette tâche.</string>
+    <string name="error_not_found">Cette tâche a été supprimée ou ne vous est plus attribuée.</string>
+    <string name="error_invalid">Certaines données ne sont pas valides.</string>
+    <plurals name="error_too_many">
+        <item quantity="one">Trop d’essais. Réessayez dans %d seconde.</item>
+        <item quantity="many">Trop d’essais. Réessayez dans %d secondes.</item>
+        <item quantity="other">Trop d’essais. Réessayez dans %d secondes.</item>
+    </plurals>
+    <string name="warnings_title">Enregistré, avec des points d’attention</string>
+
+    <!-- Connexion -->
+    <string name="login_pin_title">Votre code PIN</string>
+    <string name="login_pin_help">Les 8 chiffres reçus de votre responsable.</string>
+    <string name="login_pin_progress">Code PIN, %1$d chiffres sur 8</string>
+    <string name="login_password_title">Connexion planning</string>
+    <string name="login_password_help">Avec votre compte de l’application web.</string>
+    <string name="login_code_title">Code de vérification</string>
+    <string name="login_code_help">Les 6 chiffres affichés par votre application d’authentification.</string>
+    <string name="login_username">Nom d’utilisateur</string>
+    <string name="login_password">Mot de passe</string>
+    <string name="login_code">Code à 6 chiffres</string>
+    <string name="login_show_password">Afficher le mot de passe</string>
+    <string name="login_hide_password">Masquer le mot de passe</string>
+    <string name="login_submit">Se connecter</string>
+    <string name="login_use_password">Je gère le planning</string>
+    <string name="login_use_pin">Se connecter avec un code PIN</string>
+    <string name="login_no_access">Votre compte n’a pas accès au planning.</string>
+
+    <!-- Navigation -->
+    <string name="nav_week">Planning</string>
+    <string name="nav_report">À compléter</string>
+    <string name="nav_account">Compte</string>
+
+    <!-- Semaine -->
+    <string name="week_previous">Semaine précédente</string>
+    <string name="week_next">Semaine suivante</string>
+    <string name="week_today">Aujourd’hui</string>
+    <string name="week_go_today">Revenir à la semaine en cours</string>
+    <string name="week_empty_title">Aucune tâche cette semaine</string>
+    <string name="week_empty_worker">Les tâches qui vous sont attribuées apparaîtront ici.</string>
+    <string name="week_empty_planner">Ajoutez une tâche avec le bouton +.</string>
+    <string name="week_add">Ajouter une tâche</string>
+    <plurals name="week_day_tasks">
+        <item quantity="one">%1$s, %2$d tâche</item>
+        <item quantity="many">%1$s, %2$d tâches</item>
+        <item quantity="other">%1$s, %2$d tâches</item>
+    </plurals>
+
+    <!-- À compléter -->
+    <string name="report_title">Retours à compléter</string>
+    <string name="report_empty_title">Tout est à jour</string>
+    <string name="report_empty_text">Aucune tâche n’attend de retour.</string>
+    <string name="report_more">Afficher la suite</string>
+    <plurals name="report_count">
+        <item quantity="one">%d tâche attend un retour</item>
+        <item quantity="many">%d tâches attendent un retour</item>
+        <item quantity="other">%d tâches attendent un retour</item>
+    </plurals>
+
+    <!-- Tâche -->
+    <string name="task_title">Tâche</string>
+    <string name="task_feedback">Retour</string>
+    <string name="task_feedback_fix">Corriger le retour</string>
+    <string name="task_done_in">Fait en %1$s</string>
+    <string name="task_locations">Lieux</string>
+    <string name="task_team">Équipe</string>
+    <string name="task_category">Catégorie</string>
+    <string name="task_employees">Ouvriers</string>
+    <string name="task_feedback_section">Retour des ouvriers</string>
+    <string name="task_feedback_by">Envoyé par %1$s</string>
+    <string name="task_feedback_by_planner">Encodé par le planning</string>
+    <string name="task_feedback_none">Pas encore de retour</string>
+    <string name="task_not_eligible">Aucun retour n’est demandé pour cette tâche.</string>
+    <string name="task_edit">Modifier la tâche</string>
+    <string name="task_delete">Supprimer la tâche</string>
+    <string name="task_delete_title">Supprimer cette tâche ?</string>
+    <string name="task_delete_text">Elle disparaîtra du planning de tous les ouvriers. Cette action est définitive.</string>
+    <string name="task_delete_confirm">Supprimer</string>
+    <string name="task_deleted">Tâche supprimée</string>
+
+    <!-- Retour -->
+    <string name="feedback_title">Retour</string>
+    <string name="feedback_date">Quand le travail a-t-il été fait ?</string>
+    <string name="feedback_date_choose">Choisir le jour</string>
+    <string name="feedback_date_moved">La tâche sera déplacée au %1$s pour toute l’équipe.</string>
+    <string name="feedback_date_future">Cette tâche est prévue le %1$s. Choisissez le jour où elle a vraiment été faite.</string>
+    <string name="feedback_duration">Combien de temps a-t-il duré ?</string>
+    <string name="feedback_hours">Heures</string>
+    <string name="feedback_minutes">Minutes</string>
+    <string name="feedback_duration_error">Indiquez une durée entre 1 minute et 24 heures, avec moins de 60 minutes.</string>
+    <string name="feedback_date_error">Choisissez un jour qui n’est pas dans le futur.</string>
+    <string name="feedback_replace">Un retour de %1$s existe déjà. Votre envoi le remplacera.</string>
+    <string name="feedback_replace_by">%1$s a déjà envoyé un retour de %2$s. Votre envoi le remplacera.</string>
+    <string name="feedback_submit">Envoyer le retour</string>
+    <string name="feedback_sent">Retour envoyé</string>
+
+    <!-- Formulaire -->
+    <string name="form_create_title">Nouvelle tâche</string>
+    <string name="form_edit_title">Modifier la tâche</string>
+    <string name="form_date">Date</string>
+    <string name="form_period">Période</string>
+    <string name="form_team">Équipe</string>
+    <string name="form_team_none">Aucune équipe</string>
+    <string name="form_description">Description</string>
+    <string name="form_description_error">Écrivez au moins 5 caractères.</string>
+    <string name="form_eligible">Retour des ouvriers</string>
+    <string name="form_eligible_help">Si un retour est demandé, décrivez une seule mission et des lieux précis.</string>
+    <string name="form_eligible_yes">Demandé</string>
+    <string name="form_eligible_no">Pas demandé</string>
+    <string name="form_eligible_error">Indiquez si un retour est demandé.</string>
+    <string name="form_locations">Lieux</string>
+    <string name="form_locations_add">Ajouter un lieu</string>
+    <string name="form_locations_search">Village, bâtiment, rue ou autre lieu</string>
+    <string name="form_locations_custom">Ajouter « %1$s »</string>
+    <string name="form_locations_error">Un lieu ne peut pas dépasser 255 caractères.</string>
+    <string name="form_remove">Retirer %1$s</string>
+    <string name="form_employees">Ouvriers</string>
+    <string name="form_employees_choose">Choisir les ouvriers</string>
+    <string name="form_employees_search">Rechercher un ouvrier</string>
+    <string name="form_employees_error">Choisissez au moins un ouvrier.</string>
+    <string name="form_submit">Enregistrer</string>
+    <string name="form_incomplete">Complétez les champs signalés en rouge.</string>
+    <string name="form_saved">Tâche enregistrée</string>
+    <string name="form_discard_title">Abandonner les modifications ?</string>
+    <string name="form_discard_text">Ce que vous avez encodé ne sera pas enregistré.</string>
+    <string name="form_discard_confirm">Abandonner</string>
+    <string name="form_discard_stay">Continuer</string>
+
+    <!-- Compte -->
+    <string name="account_worker">Ouvrier</string>
+    <string name="account_planner">Planning</string>
+    <string name="account_logout">Se déconnecter</string>
+    <string name="account_logout_title">Se déconnecter ?</string>
+    <string name="account_logout_worker">Il faudra votre code PIN pour vous reconnecter. Si vous ne l’avez plus, demandez-en un nouveau à votre responsable.</string>
+    <string name="account_logout_planner">Il faudra votre mot de passe pour vous reconnecter.</string>
+    <string name="account_version">Version %1$s</string>
+</resources>
