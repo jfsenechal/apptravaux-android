@@ -152,14 +152,15 @@ private fun FeedbackForm(entry: PlanningEntry, state: FeedbackUiState, viewModel
             placeholder = stringResource(R.string.feedback_date_choose),
             latest = today,
         )
+        val isFuture = state.date?.isAfter(today) == true
         when {
-            state.date == null && state.showErrors || invalid?.has("date") == true ->
+            isFuture && state.showErrors || invalid?.has("date") == true ->
                 FieldError(stringResource(R.string.feedback_date_error))
 
-            state.date == null ->
+            isFuture ->
                 Notice(stringResource(R.string.feedback_date_future, entry.date.formatDay()), container = attention)
 
-            state.date != entry.date ->
+            state.date != null && state.date != entry.date ->
                 Notice(stringResource(R.string.feedback_date_moved, state.date.formatDay()), container = attention)
         }
 

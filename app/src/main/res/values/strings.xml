@@ -146,5 +146,10 @@
     <string name="account_logout_title">Se déconnecter ?</string>
     <string name="account_logout_worker">Il faudra votre code PIN pour vous reconnecter. Si vous ne l’avez plus, demandez-en un nouveau à votre responsable.</string>
     <string name="account_logout_planner">Il faudra votre mot de passe pour vous reconnecter.</string>
+    <string name="theme_title">Affichage</string>
+    <string name="theme_auto">Auto</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_dark">Sombre</string>
+    <string name="theme_auto_help">Auto suit le réglage du téléphone.</string>
     <string name="account_version">Version %1$s</string>
 </resources>

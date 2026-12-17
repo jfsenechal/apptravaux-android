@@ -33,9 +33,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -57,6 +54,7 @@ import be.marche.travaux.core.ApiFailure
 import be.marche.travaux.data.remote.dto.PlanningOptions
 import be.marche.travaux.data.remote.dto.TeamOption
 import be.marche.travaux.ui.common.BackButton
+import be.marche.travaux.ui.common.Choice
 import be.marche.travaux.ui.common.ConfirmDialog
 import be.marche.travaux.ui.common.DateField
 import be.marche.travaux.ui.common.FieldError
@@ -232,22 +230,6 @@ private fun Section(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium)
         content()
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun <T> Choice(choices: List<Pair<T, String>>, selected: T?, onSelect: (T) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        choices.forEachIndexed { index, (value, label) ->
-            SegmentedButton(
-                selected = value == selected,
-                onClick = { onSelect(value) },
-                shape = SegmentedButtonDefaults.itemShape(index, choices.size),
-                icon = {},
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text(label, style = MaterialTheme.typography.labelLarge) }
-        }
     }
 }
 

@@ -57,4 +57,5 @@ Single activity, Hilt, Retrofit with kotlinx.serialization. The layering follows
 - Do not add HTTP logging: requests carry the PIN, the password and the token.
 - The interface is only in French, in `res/values/strings.xml` (no `values-fr`). Dates are formatted with `Locale.FRENCH` in `core/Formats.kt`.
 - Colors: pink (`primary`) as in the admin panel, amber (`tertiary`) for feedback that is expected or needs attention, green (`LocalDoneColors`) for feedback already sent. Dynamic color is deliberately not used.
+- The light/dark choice (`ThemePreferences`) is applied by Android through `setApplicationNightMode`, so composables only use `isSystemInDarkTheme()`.
 - Dependencies are declared in `gradle/libs.versions.toml`.

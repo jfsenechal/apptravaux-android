@@ -26,19 +26,31 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import be.marche.travaux.BuildConfig
 import be.marche.travaux.R
 import be.marche.travaux.data.remote.dto.Account
 import be.marche.travaux.data.repository.AuthRepository
+import be.marche.travaux.data.settings.ThemeMode
+import be.marche.travaux.data.settings.ThemePreferences
+import be.marche.travaux.ui.common.Choice
 import be.marche.travaux.ui.common.ConfirmDialog
 import be.marche.travaux.ui.common.readableWidth
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class AccountViewModel @Inject constructor(private val auth: AuthRepository) : ViewModel() {
+class AccountViewModel @Inject constructor(
+    private val auth: AuthRepository,
+    private val theme: ThemePreferences,
+) : ViewModel() {
+    val themeMode: StateFlow<ThemeMode> = theme.mode
+
+    fun setThemeMode(mode: ThemeMode) = theme.setMode(mode)
+
     fun logout() {
         viewModelScope.launch { auth.logout() }
     }
@@ -47,6 +59,7 @@ class AccountViewModel @Inject constructor(private val auth: AuthRepository) : V
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountScreen(account: Account, viewModel: AccountViewModel = hiltViewModel()) {
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     var confirming by rememberSaveable { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
 
@@ -63,6 +76,21 @@ fun AccountScreen(account: Account, viewModel: AccountViewModel = hiltViewModel(
             Text(
                 stringResource(if (account.isWorker) R.string.account_worker else R.string.account_planner),
                 style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                stringResource(R.string.theme_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(top = 24.dp, bottom = 4.dp),
+            )
+            Choice(
+                choices = ThemeMode.entries.map { it to stringResource(it.label) },
+                selected = themeMode,
+                onSelect = viewModel::setThemeMode,
+            )
+            Text(
+                stringResource(R.string.theme_auto_help),
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             OutlinedButton(

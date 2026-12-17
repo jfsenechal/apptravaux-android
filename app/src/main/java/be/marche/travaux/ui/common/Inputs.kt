@@ -17,7 +17,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -67,6 +70,23 @@ fun SubmitButton(
 @Composable
 fun FieldError(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+}
+
+/** One choice among a few, all visible. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun <T> Choice(choices: List<Pair<T, String>>, selected: T?, onSelect: (T) -> Unit) {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        choices.forEachIndexed { index, (value, label) ->
+            SegmentedButton(
+                selected = value == selected,
+                onClick = { onSelect(value) },
+                shape = SegmentedButtonDefaults.itemShape(index, choices.size),
+                icon = {},
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(label, style = MaterialTheme.typography.labelLarge) }
+        }
+    }
 }
 
 /** [latest] blocks the days after it. */

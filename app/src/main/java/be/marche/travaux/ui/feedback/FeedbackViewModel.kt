@@ -29,7 +29,7 @@ fun parseDuration(hours: String, minutes: String): Int? {
 
 data class FeedbackUiState(
     val entry: PlanningEntry? = null,
-    /** Empty for a task planned in the future, so that the day is a deliberate choice. */
+    /** Starts with the date of the task. It can be in the future then, but such a date is never sent. */
     val date: LocalDate? = null,
     val hours: String = "",
     val minutes: String = "",
@@ -74,7 +74,7 @@ class FeedbackViewModel @Inject constructor(
                     update {
                         it.copy(
                             entry = entry,
-                            date = entry.date.takeUnless { date -> date.isAfter(LocalDate.now()) },
+                            date = entry.date,
                             hours = duration?.let { total -> (total / 60).toString() }.orEmpty(),
                             minutes = duration?.let { total -> (total % 60).toString() }.orEmpty(),
                             // The task may have changed since its button was shown.
