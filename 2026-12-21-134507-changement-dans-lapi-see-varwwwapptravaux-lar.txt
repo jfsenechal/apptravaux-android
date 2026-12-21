@@ -1,0 +1,1033 @@
+ ▐▛███▛█   Claude Code v2.1.353
+▝▜██████▀  Opus 5.5 · Claude Pro
+ ▝▝   ▝▝   ~/AndroidStudioProjects/AppTravaux
+
+
+❯ /clear                                                                        
+
+❯ changement dans l'api see /var/www/apptravaux-laravel/2026-12-21-115244-pour- 
+  lapi-pour-ne-pas-devoir-gérer-un-code-par.txt                                 
+  and /var/www/apptravaux-laravel/API.md                                        
+  on se connecte avec le code pour tous les ouvriers, ensuite une liste         
+  d'ouvriers , l'ouvrier doit cliquer sur le nom qu'il souhaite                 
+  on doit pouvoir changer de nom d'ouvrier facilement                           
+  on garde la connexion par login/mdp                                           
+
+● I'll read the API change note and the contract first.
+
+  Read 1 file, ran 6 shell commands (ctrl+o to expand)
+
+● Read the new API (shared code → list of names → login as the chosen worker).
+  Now I'm checking the existing tests before rewriting the login.
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● I'm rewriting the login now. On the phone the team code stays in memory only,
+  as the API asks, so "Changer d'ouvrier" can go straight to the list of names.
+
+● Bash(python3 - <<'EOF'
+      import re…)
+  ⎿  Updated app/src/main/java/be/marche/travaux/data/remote/dto/Dtos.kt +9
+     -1
+      16      override fun deserialize(decoder: Decoder): LocalDate = Loc
+          alDate.parse(decoder.decodeString())
+      17  }
+      18 
+      19 +/** The code shared by all the workers. */                     
+      20  @Serializable
+      20 -data class PinLogin(val pin: String, @SerialName("device_name")
+         - val deviceName: String)                                       
+      21 +data class WorkerCode(val code: String)                        
+      22 
+      23  @Serializable
+      24 +data class WorkerLogin(                                        
+      25 +    val code: String,                                          
+      26 +    @SerialName("employee_id") val employeeId: Long,           
+      27 +    @SerialName("device_name") val deviceName: String,         
+      28 +)                                                              
+      29 +                                                               
+      30 +@Serializable                                                  
+      31  data class PasswordLogin(
+      32      val username: String,
+      33      val password: String,
+  ⎿  Updated app/src/main/java/be/marche/travaux/data/remote/PlanningApi.kt
+     +9 -3
+       3  import be.marche.travaux.data.remote.dto.Account
+       4  import be.marche.travaux.data.remote.dto.Envelope
+       5  import be.marche.travaux.data.remote.dto.Feedback
+       6 +import be.marche.travaux.data.remote.dto.NamedRef              
+       7  import be.marche.travaux.data.remote.dto.Page
+       8  import be.marche.travaux.data.remote.dto.PasswordLogin
+       8 -import be.marche.travaux.data.remote.dto.PinLogin              
+       9  import be.marche.travaux.data.remote.dto.PlanningEntry
+      10  import be.marche.travaux.data.remote.dto.PlanningOptions
+      11  import be.marche.travaux.data.remote.dto.SaveEntry
+      12  import be.marche.travaux.data.remote.dto.Session
+      13 +import be.marche.travaux.data.remote.dto.WorkerCode            
+      14 +import be.marche.travaux.data.remote.dto.WorkerLogin           
+      15  import retrofit2.Response
+      16  import retrofit2.http.Body
+      17  import retrofit2.http.DELETE
+     ...
+      24 
+      25  /** Documented in API.md of apptravaux-laravel. */
+      26  interface PlanningApi {
+      25 -    @POST("login/pin")                                         
+      26 -    suspend fun loginWithPin(@Body body: PinLogin): Session    
+      27 +    /** The workers, sorted by name, for the shared code. */   
+      28 +    @POST("login/workers")                                     
+      29 +    suspend fun workers(@Body body: WorkerCode): Envelope<List<
+         +NamedRef>>                                                     
+      30 
+      31 +    @POST("login/worker")                                      
+      32 +    suspend fun loginAsWorker(@Body body: WorkerLogin): Session
+      33 +                                                               
+      34      @POST("login/password")
+      35      suspend fun loginWithPassword(@Body body: PasswordLogin): S
+          ession
+      36 
+  ⎿  Updated
+     app/src/main/java/be/marche/travaux/data/auth/SessionManager.kt +1 -1
+      22 
+      23  /**
+      24   * The session, in memory and in the private storage of the app
+           (excluded from the backups).
+      25 - * The PIN and the password are never stored.                  
+      25 + * The team code and the password are never stored.            
+      26   */
+      27  @Singleton
+      28  class SessionManager @Inject constructor(
+  ⎿  Updated app/src/main/java/be/marche/travaux/di/NetworkModule.kt +1 -1
+      24      @Singleton
+      25      fun provideJson(): Json = Json { ignoreUnknownKeys = true }
+      26 
+      27 -    /** No HTTP logging: the requests carry the PIN, the passwo
+         -rd and the token. */                                           
+      27 +    /** No HTTP logging: the requests carry the team code, the 
+         +password and the token. */                                     
+      28      @Provides
+      29      @Singleton
+      30      fun provideOkHttpClient(sessions: SessionManager): OkHttpCl
+          ient =
+
+● Now the repository.
+
+● Write(app/src/main/java/be/marche/travaux/data/repository/AuthRepository.kt)
+  ⎿  Added 50 lines, removed 3 lines
+       1  package be.marche.travaux.data.repository
+       2 
+       3  import android.os.Build
+       4 +import be.marche.travaux.core.ApiFailure                       
+       5  import be.marche.travaux.core.ApiResult
+       6  import be.marche.travaux.data.auth.AuthState
+       7  import be.marche.travaux.data.auth.SessionManager
+       8  import be.marche.travaux.data.remote.PlanningApi
+       9 +import be.marche.travaux.data.remote.dto.NamedRef              
+      10  import be.marche.travaux.data.remote.dto.PasswordLogin
+       9 -import be.marche.travaux.data.remote.dto.PinLogin              
+      11  import be.marche.travaux.data.remote.dto.Session
+      12 +import be.marche.travaux.data.remote.dto.WorkerCode            
+      13 +import be.marche.travaux.data.remote.dto.WorkerLogin           
+      14  import kotlinx.coroutines.flow.StateFlow
+      15  import javax.inject.Inject
+      16  import javax.inject.Singleton
+     ...
+      23  ) {
+      24      val state: StateFlow<AuthState> = sessions.state
+      25 
+      23 -    suspend fun loginWithPin(pin: String): ApiResult<Session> =
+      24 -        login { api.loginWithPin(PinLogin(pin, Build.MODEL)) } 
+      26 +    /**                                                        
+      27 +     * The code shared by all the workers, once the server acce
+         +pted it. Kept in memory only, never on                         
+      28 +     * disk (API.md), so that another worker can pick their nam
+         +e on this phone without typing it again.                       
+      29 +     */                                                        
+      30 +    @Volatile                                                  
+      31 +    private var workerCode: String? = null                     
+      32 
+      33 +    val knowsWorkerCode: Boolean get() = workerCode != null    
+      34 +                                                               
+      35 +    /** The list of workers, and remembers [code] if the server
+         + accepts it. */                                                
+      36 +    suspend fun workers(code: String): ApiResult<List<NamedRef>
+         +> {                                                            
+      37 +        val result = safeApiCall { api.workers(WorkerCode(code)
+         +).data }                                                       
+      38 +        when {                                                 
+      39 +            result is ApiResult.Success -> workerCode = code   
+      40 +            result.rejectsCode() -> workerCode = null          
+      41 +        }                                                      
+      42 +        return result                                          
+      43 +    }                                                          
+      44 +                                                               
+      45 +    /** The list of workers with the code already accepted. */ 
+      46 +    suspend fun workers(): ApiResult<List<NamedRef>> = workers(
+         +workerCode ?: return codeRequired())                           
+      47 +                                                               
+      48 +    suspend fun loginAsWorker(employeeId: Long): ApiResult<Sess
+         +ion> {                                                         
+      49 +        val code = workerCode ?: return codeRequired()         
+      50 +        val result = login { api.loginAsWorker(WorkerLogin(code
+         +, employeeId, Build.MODEL)) }                                  
+      51 +        if (result.rejectsCode()) workerCode = null            
+      52 +        return result                                          
+      53 +    }                                                          
+      54 +                                                               
+      55 +    fun forgetWorkerCode() {                                   
+      56 +        workerCode = null                                      
+      57 +    }                                                          
+      58 +                                                               
+      59      suspend fun loginWithPassword(username: String, password: S
+          tring, code: String?): ApiResult<Session> =
+      60          login { api.loginWithPassword(PasswordLogin(username, p
+          assword, Build.MODEL, code)) }
+      61 
+     ...
+      71 
+      72      /** Signs out of this phone even if the server cannot be to
+          ld. */
+      73      suspend fun logout() {
+      74 +        forgetWorkerCode()                                     
+      75 +        endSession()                                           
+      76 +    }                                                          
+      77 +                                                               
+      78 +    /** Signs the worker out but keeps the team code, so that t
+         +he next one only picks their name. */                          
+      79 +    suspend fun switchWorker() = endSession()                  
+      80 +                                                               
+      81 +    private suspend fun endSession() {                         
+      82          safeApiCall { api.logout().throwIfFailed() }
+      83          sessions.signOut()
+      84          planning.forget()
+     ...
+       92          }
+       93          return result
+       94      }
+       95 +                                                              
+       96 +    private fun ApiResult<*>.rejectsCode(): Boolean =         
+       97 +        ((this as? ApiResult.Failure)?.error as? ApiFailure.In
+          +valid)?.has("code") == true                                   
+       98 +                                                              
+       99 +    /** The code was forgotten, for example when Android stopp
+          +ed the app: it must be typed again. */                        
+      100 +    private fun codeRequired() = ApiResult.Failure(ApiFailure.
+          +Invalid(mapOf("code" to emptyList())))                        
+      101  }
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Now the login view model.
+
+● Write(app/src/main/java/be/marche/travaux/ui/auth/LoginViewModel.kt)
+  ⎿  Added 142 lines, removed 29 lines
+       7  import androidx.lifecycle.viewModelScope
+       8  import be.marche.travaux.core.ApiFailure
+       9  import be.marche.travaux.core.ApiResult
+      10 +import be.marche.travaux.data.remote.dto.NamedRef              
+      11  import be.marche.travaux.data.remote.dto.Session
+      12  import be.marche.travaux.data.repository.AuthRepository
+      13  import dagger.hilt.android.lifecycle.HiltViewModel
+     ...
+      15  import kotlinx.coroutines.delay
+      16  import kotlinx.coroutines.launch
+      17 
+      17 -const val PIN_LENGTH = 8                                       
+      18 -const val CODE_LENGTH = 6                                      
+      18 +const val TWO_FACTOR_LENGTH = 6                                
+      19 
+      20 -enum class LoginStep { PIN, PASSWORD, CODE }                   
+      20 +enum class LoginStep {                                         
+      21 +    /** The code shared by all the workers. */                 
+      22 +    TEAM_CODE,                                                 
+      23 
+      24 +    /** The worker taps their name. */                         
+      25 +    WORKERS,                                                   
+      26 +    PASSWORD,                                                  
+      27 +                                                               
+      28 +    /** Second factor of a planner. */                         
+      29 +    TWO_FACTOR,                                                
+      30 +}                                                              
+      31 +                                                               
+      32  data class LoginUiState(
+      23 -    val step: LoginStep = LoginStep.PIN,                       
+      24 -    val pin: String = "",                                      
+      33 +    val step: LoginStep = LoginStep.TEAM_CODE,                 
+      34 +    val teamCode: String = "",                                 
+      35 +    val workers: List<NamedRef> = emptyList(),                 
+      36 +    val search: String = "",                                   
+      37 +    /** The worker being signed in. */                         
+      38 +    val pickedId: Long? = null,                                
+      39      val username: String = "",
+      40      val password: String = "",
+      27 -    val code: String = "",                                     
+      41 +    val twoFactorCode: String = "",                            
+      42      val isLoading: Boolean = false,
+      43      /** Message of the server about what was typed. */
+      44      val rejection: String? = null,
+     ...
+      48  ) {
+      49      val canSubmit: Boolean
+      50          get() = !isLoading && waitSeconds == 0 && when (step) {
+      37 -            LoginStep.PIN -> pin.length == PIN_LENGTH          
+      51 +            // An empty code would count as a failure for every
+         + phone on the same Wi-Fi.                                      
+      52 +            LoginStep.TEAM_CODE -> teamCode.isNotBlank()       
+      53 +            LoginStep.WORKERS -> false                         
+      54              LoginStep.PASSWORD -> username.isNotBlank() && pass
+          word.isNotEmpty()
+      39 -            LoginStep.CODE -> code.length == CODE_LENGTH       
+      55 +            LoginStep.TWO_FACTOR -> twoFactorCode.length == TWO
+         +_FACTOR_LENGTH                                                 
+      56          }
+      57 +                                                               
+      58 +    val canPick: Boolean get() = !isLoading && waitSeconds == 0
+      59  }
+      60 
+      61  @HiltViewModel
+     ...
+       65      var uiState by mutableStateOf(LoginUiState())
+       66          private set
+       67 
+       68 +    /** The view model outlives the login screen: [start] prep
+          +ares each new display of it. */                               
+       69 +    private var started = false                               
+       70 +                                                              
+       71      private inline fun update(change: (LoginUiState) -> LoginU
+           iState) {
+       72          uiState = change(uiState)
+       73      }
+       74 
+       54 -    fun onPinChange(value: String) = edit { it.copy(pin = valu
+          -e.digits(PIN_LENGTH)) }                                       
+       75 +    /** After a change of worker, the team code is still known
+          +: go straight to the names. */                                
+       76 +    fun start() {                                             
+       77 +        if (started) return                                   
+       78 +        started = true                                        
+       79 +        if (auth.knowsWorkerCode) {                           
+       80 +            uiState = LoginUiState(step = LoginStep.WORKERS)  
+       81 +            loadWorkers()                                     
+       82 +        }                                                     
+       83 +    }                                                         
+       84 
+       85 +    fun onTeamCodeChange(value: String) = edit { it.copy(teamC
+          +ode = value) }                                                
+       86 +                                                              
+       87 +    fun onSearchChange(value: String) = update { it.copy(searc
+          +h = value) }                                                  
+       88 +                                                              
+       89      fun onUsernameChange(value: String) = edit { it.copy(usern
+           ame = value) }
+       90 
+       91      fun onPasswordChange(value: String) = edit { it.copy(passw
+           ord = value) }
+       92 
+       60 -    fun onCodeChange(value: String) = edit { it.copy(code = va
+          -lue.digits(CODE_LENGTH)) }                                    
+       93 +    fun onTwoFactorChange(value: String) =                    
+       94 +        edit { it.copy(twoFactorCode = value.filter { c -> c i
+          +n '0'..'9' }.take(TWO_FACTOR_LENGTH)) }                       
+       95 
+       62 -    fun showStep(step: LoginStep) = edit { it.copy(step = step
+          -, pin = "", password = "", code = "") }                       
+       96 +    /** The workers' login, with the names if the team code is
+          + known. */                                                    
+       97 +    fun showWorkerLogin() {                                   
+       98 +        if (uiState.isLoading) return                         
+       99 +        if (auth.knowsWorkerCode) {                           
+      100 +            uiState = LoginUiState(step = LoginStep.WORKERS, w
+          +aitSeconds = uiState.waitSeconds)                             
+      101 +            loadWorkers()                                     
+      102 +        } else {                                              
+      103 +            showTeamCode()                                    
+      104 +        }                                                     
+      105 +    }                                                         
+      106 
+      107 +    /** Forgets the team code, for example when it changed. */
+      108 +    fun showTeamCode() {                                      
+      109 +        if (uiState.isLoading) return                         
+      110 +        auth.forgetWorkerCode()                               
+      111 +        uiState = LoginUiState(step = LoginStep.TEAM_CODE, wai
+          +tSeconds = uiState.waitSeconds)                               
+      112 +    }                                                         
+      113 +                                                              
+      114 +    fun showPassword() = edit {                               
+      115 +        it.copy(step = LoginStep.PASSWORD, password = "", twoF
+          +actorCode = "", teamCode = "", workers = emptyList())         
+      116 +    }                                                         
+      117 +                                                              
+      118 +    fun loadWorkers() {                                       
+      119 +        if (uiState.isLoading) return                         
+      120 +        update { it.copy(isLoading = true, rejection = null, f
+          +ailure = null) }                                              
+      121 +        viewModelScope.launch {                               
+      122 +            when (val result = auth.workers()) {              
+      123 +                is ApiResult.Success -> update { it.copy(isLoa
+          +ding = false, workers = result.data) }                        
+      124 +                is ApiResult.Failure -> onFailure(LoginStep.WO
+          +RKERS, result.error)                                          
+      125 +            }                                                 
+      126 +        }                                                     
+      127 +    }                                                         
+      128 +                                                              
+      129 +    fun pick(worker: NamedRef) {                              
+      130 +        if (!uiState.canPick) return                          
+      131 +        update { it.copy(isLoading = true, pickedId = worker.i
+          +d, rejection = null, failure = null) }                        
+      132 +        viewModelScope.launch {                               
+      133 +            when (val result = auth.loginAsWorker(worker.id)) 
+          +{                                                             
+      134 +                is ApiResult.Success -> signedIn()            
+      135 +                is ApiResult.Failure -> {                     
+      136 +                    update { it.copy(pickedId = null) }       
+      137 +                    onFailure(LoginStep.WORKERS, result.error)
+      138 +                }                                             
+      139 +            }                                                 
+      140 +        }                                                     
+      141 +    }                                                         
+      142 +                                                              
+      143      fun submit() {
+      144          val state = uiState
+      145          if (!state.canSubmit) return
+      146          update { it.copy(isLoading = true, rejection = null, f
+           ailure = null) }
+      147          viewModelScope.launch {
+       69 -            val result = when (state.step) {                  
+       70 -                LoginStep.PIN -> auth.loginWithPin(state.pin) 
+       71 -                LoginStep.PASSWORD -> auth.loginWithPassword(s
+          -tate.username.trim(), state.password, code = null)            
+       72 -                LoginStep.CODE -> auth.loginWithPassword(state
+          -.username.trim(), state.password, state.code)                 
+      148 +            when (state.step) {                               
+      149 +                LoginStep.TEAM_CODE -> when (val result = auth
+          +.workers(state.teamCode.trim())) {                            
+      150 +                    // The code is now in the repository only.
+      151 +                    is ApiResult.Success -> update {          
+      152 +                        it.copy(isLoading = false, step = Logi
+          +nStep.WORKERS, teamCode = "", workers = result.data)          
+      153 +                    }                                         
+      154 +                    is ApiResult.Failure -> onFailure(state.st
+          +ep, result.error)                                             
+      155 +                }                                             
+      156 +                                                              
+      157 +                LoginStep.WORKERS -> Unit                     
+      158 +                                                              
+      159 +                LoginStep.PASSWORD, LoginStep.TWO_FACTOR -> { 
+      160 +                    val code = state.twoFactorCode.takeIf { st
+          +ate.step == LoginStep.TWO_FACTOR }                            
+      161 +                    when (val result = auth.loginWithPassword(
+          +state.username.trim(), state.password, code)) {               
+      162 +                        is ApiResult.Success<Session> -> signe
+          +dIn()                                                         
+      163 +                        is ApiResult.Failure -> onFailure(stat
+          +e.step, result.error)                                         
+      164 +                    }                                         
+      165 +                }                                             
+      166              }
+       74 -            when (result) {                                   
+       75 -                // The view model outlives the login screen: d
+          -o not keep the PIN or the password.                           
+       76 -                is ApiResult.Success<Session> -> uiState = Log
+          -inUiState()                                                   
+       77 -                is ApiResult.Failure -> onFailure(state.step, 
+          -result.error)                                                 
+       78 -            }                                                 
+      167          }
+      168      }
+      169 
+      170 +    /** The password is not kept; the team code stays in the r
+          +epository for the next worker. */                             
+      171 +    private fun signedIn() {                                  
+      172 +        uiState = LoginUiState()                              
+      173 +        started = false                                       
+      174 +    }                                                         
+      175 +                                                              
+      176      private fun onFailure(step: LoginStep, failure: ApiFailure
+           ) {
+      177          if (failure is ApiFailure.TooManyAttempts) {
+      178              update { it.copy(isLoading = false) }
+     ...
+      182          val invalid = failure as? ApiFailure.Invalid
+      183          update {
+      184              when {
+      185 +                // The team code changed on the server, or was
+          + forgotten: type it again.                                    
+      186 +                step == LoginStep.WORKERS && invalid?.has("cod
+          +e") == true -> LoginUiState(                                  
+      187 +                    step = LoginStep.TEAM_CODE,               
+      188 +                    rejection = invalid.first("code"),        
+      189 +                )                                             
+      190 +                                                              
+      191 +                // The worker was removed in the meantime.    
+      192 +                step == LoginStep.WORKERS && invalid?.has("emp
+          +loyee_id") == true -> {                                       
+      193 +                    loadWorkersLater()                        
+      194 +                    it.copy(isLoading = false, rejection = inv
+          +alid.first("employee_id"))                                    
+      195 +                }                                             
+      196 +                                                              
+      197                  // The password is right, the account is prote
+           cted by a second factor.
+      198                  step == LoginStep.PASSWORD && invalid?.has("co
+           de") == true ->
+       93 -                    it.copy(isLoading = false, step = LoginSte
+          -p.CODE)                                                       
+      199 +                    it.copy(isLoading = false, step = LoginSte
+          +p.TWO_FACTOR)                                                 
+      200 
+       95 -                step == LoginStep.CODE && invalid?.has("userna
+          -me") == true ->                                               
+       96 -                    it.copy(isLoading = false, step = LoginSte
+          -p.PASSWORD, code = "", rejection = invalid.first("username")) 
+      201 +                step == LoginStep.TWO_FACTOR && invalid?.has("
+          +username") == true -> it.copy(                                
+      202 +                    isLoading = false,                        
+      203 +                    step = LoginStep.PASSWORD,                
+      204 +                    twoFactorCode = "",                       
+      205 +                    rejection = invalid.first("username"),    
+      206 +                )                                             
+      207 
+      208                  else -> {
+      209                      val field = when (step) {
+      100 -                        LoginStep.PIN -> "pin"                
+      210 +                        LoginStep.TEAM_CODE, LoginStep.TWO_FAC
+          +TOR -> "code"                                                 
+      211 +                        LoginStep.WORKERS -> null             
+      212                          LoginStep.PASSWORD -> "username"
+      102 -                        LoginStep.CODE -> "code"              
+      213                      }
+      104 -                    val rejection = invalid?.first(field)     
+      214 +                    val rejection = field?.let { name -> inval
+          +id?.first(name) }                                             
+      215                      it.copy(
+      216                          isLoading = false,
+      107 -                        code = "",                            
+      217 +                        twoFactorCode = "",                   
+      218                          rejection = rejection,
+      219                          failure = failure.takeIf { rejection =
+           = null },
+      220                      )
+     ...
+      223          }
+      224      }
+      225 
+      226 +    /** After the state above is applied, so that the reload i
+          +s not refused as already loading. */                          
+      227 +    private fun loadWorkersLater() {                          
+      228 +        viewModelScope.launch { loadWorkers() }               
+      229 +    }                                                         
+      230 +                                                              
+      231      private fun countDown(seconds: Int) {
+      232          viewModelScope.launch {
+      233              for (left in seconds downTo 0) {
+     ...
+      239 
+      240      private fun edit(change: (LoginUiState) -> LoginUiState) =
+      241          update { if (it.isLoading) it else change(it).copy(rej
+           ection = null, failure = null) }
+      127 -                                                              
+      128 -    private fun String.digits(length: Int) = filter { it in '0
+          -'..'9' }.take(length)                                         
+      242  }
+
+● Fixing one thing: the reload after a removed worker would run before the state
+  is updated (Main.immediate) and wipe the message.
+
+● Bash(cd /home/jfsenechal/AndroidStudioProjects/AppTravaux/app/src/main/java/be
+      /marche/travaux/ui/auth && python3 - <<'EOF'
+      p='LoginViewModel.kt'…)
+  ⎿  Updated app/src/main/java/be/marche/travaux/ui/auth/LoginViewModel.kt
+     +11 -14
+      115          it.copy(step = LoginStep.PASSWORD, password = "", twoF
+           actorCode = "", teamCode = "", workers = emptyList())
+      116      }
+      117 
+      118 -    fun loadWorkers() {                                       
+      118 +    /** [notice]: a message of the server that stays above the
+          + new list. */                                                 
+      119 +    fun loadWorkers(notice: String? = null) {                 
+      120          if (uiState.isLoading) return
+      120 -        update { it.copy(isLoading = true, rejection = null, f
+          -ailure = null) }                                              
+      121 +        update { it.copy(isLoading = true, rejection = notice,
+          + failure = null) }                                            
+      122          viewModelScope.launch {
+      123              when (val result = auth.workers()) {
+      124                  is ApiResult.Success -> update { it.copy(isLoa
+           ding = false, workers = result.data) }
+     ...
+      135                  is ApiResult.Success -> signedIn()
+      136                  is ApiResult.Failure -> {
+      137                      update { it.copy(pickedId = null) }
+      137 -                    onFailure(LoginStep.WORKERS, result.error)
+      138 +                    val invalid = result.error as? ApiFailure.
+          +Invalid                                                       
+      139 +                    if (invalid?.has("employee_id") == true) {
+      140 +                        // The worker was removed in the meant
+          +ime.                                                          
+      141 +                        update { it.copy(isLoading = false) } 
+      142 +                        loadWorkers(notice = invalid.first("em
+          +ployee_id"))                                                  
+      143 +                    } else {                                  
+      144 +                        onFailure(LoginStep.WORKERS, result.er
+          +ror)                                                          
+      145 +                    }                                         
+      146                  }
+      147              }
+      148          }
+     ...
+      196                      rejection = invalid.first("code"),
+      197                  )
+      198 
+      191 -                // The worker was removed in the meantime.    
+      192 -                step == LoginStep.WORKERS && invalid?.has("emp
+          -loyee_id") == true -> {                                       
+      193 -                    loadWorkersLater()                        
+      194 -                    it.copy(isLoading = false, rejection = inv
+          -alid.first("employee_id"))                                    
+      195 -                }                                             
+      196 -                                                              
+      199                  // The password is right, the account is prote
+           cted by a second factor.
+      200                  step == LoginStep.PASSWORD && invalid?.has("co
+           de") == true ->
+      201                      it.copy(isLoading = false, step = LoginSte
+           p.TWO_FACTOR)
+     ...
+      225          }
+     … +10 lines (ctrl+o to expand)
+
+● Now the login screen.
+
+● Bash(python3 - <<'EOF'
+      p='LoginScreen.kt'…)
+  ⎿  Updated app/src/main/java/be/marche/travaux/ui/auth/LoginScreen.kt
+     +160 -95
+       1  package be.marche.travaux.ui.auth
+       2 
+       3  import androidx.activity.compose.BackHandler
+       4 -import androidx.compose.foundation.BorderStroke                
+       4 +import androidx.compose.foundation.clickable                   
+       5  import androidx.compose.foundation.layout.Arrangement
+       6  import androidx.compose.foundation.layout.Box
+       7  import androidx.compose.foundation.layout.Column
+       8  import androidx.compose.foundation.layout.Row
+       9 -import androidx.compose.foundation.layout.Spacer               
+       9  import androidx.compose.foundation.layout.fillMaxSize
+      10  import androidx.compose.foundation.layout.fillMaxWidth
+      12 -import androidx.compose.foundation.layout.height               
+      11  import androidx.compose.foundation.layout.heightIn
+      12  import androidx.compose.foundation.layout.padding
+      13  import androidx.compose.foundation.layout.safeDrawingPadding
+      16 -import androidx.compose.foundation.layout.width                
+      14 +import androidx.compose.foundation.layout.size                 
+      15  import androidx.compose.foundation.layout.widthIn
+      16  import androidx.compose.foundation.rememberScrollState
+      19 -import androidx.compose.foundation.text.BasicTextField         
+      17  import androidx.compose.foundation.text.KeyboardActions
+      18  import androidx.compose.foundation.text.KeyboardOptions
+      19  import androidx.compose.foundation.verticalScroll
+      20  import androidx.compose.material.icons.Icons
+      21 +import androidx.compose.material.icons.filled.Search           
+      22  import androidx.compose.material.icons.filled.Visibility
+      23  import androidx.compose.material.icons.filled.VisibilityOff
+      24 +import androidx.compose.material3.CircularProgressIndicator    
+      25 +import androidx.compose.material3.HorizontalDivider            
+      26  import androidx.compose.material3.Icon
+      27  import androidx.compose.material3.IconButton
+      28  import androidx.compose.material3.MaterialTheme
+     ...
+      41  import androidx.compose.ui.autofill.ContentType
+      42  import androidx.compose.ui.focus.FocusRequester
+      43  import androidx.compose.ui.focus.focusRequester
+      44 -import androidx.compose.ui.focus.onFocusChanged                
+      44  import androidx.compose.ui.platform.LocalFocusManager
+      45  import androidx.compose.ui.res.pluralStringResource
+      46  import androidx.compose.ui.res.stringResource
+     … +326 lines (ctrl+o to expand)
+
+● Now strings and the account screen ("Changer d'ouvrier").
+
+● Bash(cd /home/jfsenechal/AndroidStudioProjects/AppTravaux/app/src/main &&
+      python3 - <<'EOF'
+      p='res/values/strings.xml'…)
+  ⎿  151:    <string name="account_worker">Ouvrier</string>
+     152:    <string name="account_planner">Planning</string>
+     153:    <string name="account_logout">Se déconnecter</string>
+     … +10 lines (ctrl+o to expand)
+  ⎿  Updated app/src/main/res/values/strings.xml +15 -5
+      22      <string name="warnings_title">Enregistré, avec des points d
+          ’attention</string>
+      23 
+      24      <!-- Connexion -->
+      25 -    <string name="login_pin_title">Votre code PIN</string>     
+      26 -    <string name="login_pin_help">Les 8 chiffres reçus de votre
+         - responsable.</string>                                         
+      27 -    <string name="login_pin_progress">Code PIN, %1$d chiffres s
+         -ur 8</string>                                                  
+      25 +    <string name="login_team_title">Code de l’équipe</string>  
+      26 +    <string name="login_team_help">Le code commun à tous les ou
+         +vriers, donné par votre responsable.</string>                  
+      27 +    <string name="login_team_code">Code de l’équipe</string>   
+      28 +    <string name="login_show_code">Afficher le code</string>   
+      29 +    <string name="login_hide_code">Masquer le code</string>    
+      30 +    <string name="login_workers_title">Qui êtes-vous ?</string>
+      31 +    <string name="login_workers_help">Touchez votre nom.</strin
+         +g>                                                             
+      32 +    <string name="login_workers_search">Rechercher un nom</stri
+         +ng>                                                            
+      33 +    <string name="login_workers_empty">Aucun ouvrier n’est enre
+         +gistré. Prévenez votre responsable.</string>                   
+      34 +    <string name="login_workers_no_match">Aucun nom ne correspo
+         +nd.</string>                                                   
+      35 +    <string name="login_signing_in">Connexion en cours</string>
+      36      <string name="login_password_title">Connexion planning</str
+          ing>
+      37      <string name="login_password_help">Avec votre compte de l’a
+          pplication web.</string>
+      38      <string name="login_code_title">Code de vérification</strin
+          g>
+     ...
+      44      <string name="login_hide_password">Masquer le mot de passe<
+          /string>
+      45      <string name="login_submit">Se connecter</string>
+      46      <string name="login_use_password">Je gère le planning</stri
+          ng>
+      39 -    <string name="login_use_pin">Se connecter avec un code PIN<
+         -/string>                                                       
+      47 +    <string name="login_use_worker">Je suis ouvrier</string>   
+      48      <string name="login_no_access">Votre compte n’a pas accès a
+          u planning.</string>
+      49 
+      50      <!-- Navigation -->
+     ...
+      152      <string name="account_planner">Planning</string>
+      153      <string name="account_logout">Se déconnecter</string>
+      154      <string name="account_logout_title">Se déconnecter ?</stri
+           ng>
+      147 -    <string name="account_logout_worker">Il faudra votre code 
+          -PIN pour vous reconnecter. Si vous ne l’avez plus, demandez-en
+          - un nouveau à votre responsable.</string>                     
+      155 +    <string name="account_logout_worker">Il faudra le code de 
+          +l’équipe pour se reconnecter. Pour laisser la place à un collè
+          +gue, utilisez plutôt « Changer d’ouvrier ».</string>          
+      156 +    <string name="account_switch">Changer d’ouvrier</string>  
+      157 +    <string name="account_switch_help">Un collègue choisit son
+          + nom, sans retaper le code de l’équipe.</string>              
+      158      <string name="account_logout_planner">Il faudra votre mot
+           de passe pour vous reconnecter.</string>
+      159      <string name="theme_title">Affichage</string>
+      160      <string name="theme_auto">Auto</string>
+
+● Bash(python3 - <<'EOF'
+      p='res/values/strings.xml'…)
+  ⎿  e: file:///home/jfsenechal/AndroidStudioProjects/AppTravaux/app/src/ma
+     in/java/be/marche/travaux/data/repository/AuthRepository.kt:46:78 Retu
+     rns are prohibited for functions with an expression body. Use block bo
+     dy '{...}'.
+  ⎿  Updated app/src/main/res/values/strings.xml +1 -1
+      154      <string name="account_logout_title">Se déconnecter ?</stri
+           ng>
+      155      <string name="account_logout_worker">Il faudra le code de
+           l’équipe pour se reconnecter. Pour laisser la place à un collè
+           gue, utilisez plutôt « Changer d’ouvrier ».</string>
+      156      <string name="account_switch">Changer d’ouvrier</string>
+      157 -    <string name="account_switch_help">Un collègue choisit son
+          - nom, sans retaper le code de l’équipe.</string>              
+      157 +    <string name="account_switch_help">Pour qu’un collègue cho
+          +isisse son nom dans la liste.</string>                        
+      158      <string name="account_logout_planner">Il faudra votre mot
+           de passe pour vous reconnecter.</string>
+      159      <string name="theme_title">Affichage</string>
+      160      <string name="theme_auto">Auto</string>
+  ⎿  Updated
+     app/src/main/java/be/marche/travaux/ui/account/AccountScreen.kt +27
+       8  import androidx.compose.foundation.verticalScroll
+       9  import androidx.compose.material.icons.Icons
+      10  import androidx.compose.material.icons.automirrored.filled.Logo
+          ut
+      11 +import androidx.compose.material.icons.filled.SwitchAccount    
+      12 +import androidx.compose.material3.Button                       
+      13  import androidx.compose.material3.ExperimentalMaterial3Api
+      14  import androidx.compose.material3.Icon
+      15  import androidx.compose.material3.MaterialTheme
+     ...
+      56      fun logout() {
+      57          viewModelScope.launch { auth.logout() }
+      58      }
+      59 +                                                               
+      60 +    fun switchWorker() {                                       
+      61 +        viewModelScope.launch { auth.switchWorker() }          
+      62 +    }                                                          
+      63  }
+      64 
+      65  @OptIn(ExperimentalMaterial3Api::class)
+     ...
+       84                  style = MaterialTheme.typography.bodyLarge,
+       85                  color = MaterialTheme.colorScheme.onSurfaceVar
+           iant,
+       86              )
+       87 +            if (account.isWorker) {                           
+       88 +                Button(                                       
+       89 +                    onClick = {                               
+       90 +                        leaving = true                        
+       91 +                        viewModel.switchWorker()              
+       92 +                    },                                        
+       93 +                    enabled = !leaving,                       
+       94 +                    modifier = Modifier                       
+       95 +                        .padding(top = 16.dp)                 
+       96 +                        .readableWidth()                      
+       97 +                        .heightIn(min = 56.dp),               
+       98 +                ) {                                           
+       99 +                    Icon(Icons.Filled.SwitchAccount, contentDe
+          +scription = null)                                             
+      100 +                    Text(stringResource(R.string.account_switc
+          +h), Modifier.padding(start = 12.dp))                          
+      101 +                }                                             
+      102 +                Text(                                         
+      103 +                    stringResource(R.string.account_switch_hel
+          +p),                                                           
+      104 +                    style = MaterialTheme.typography.bodyMediu
+          +m,                                                            
+      105 +                    color = MaterialTheme.colorScheme.onSurfac
+          +eVariant,                                                     
+     … +5 lines (ctrl+o to expand)
+
+● Update(app/src/main/java/be/marche/travaux/data/repository/AuthRepository.kt)
+  ⎿  Added 4 lines, removed 1 line
+      43      }
+      44 
+      45      /** The list of workers with the code already accepted. */
+      46 -    suspend fun workers(): ApiResult<List<NamedRef>> = workers(
+         -workerCode ?: return codeRequired())                           
+      46 +    suspend fun workers(): ApiResult<List<NamedRef>> {         
+      47 +        val code = workerCode ?: return codeRequired()         
+      48 +        return workers(code)                                   
+      49 +    }                                                          
+      50 
+      51      suspend fun loginAsWorker(employeeId: Long): ApiResult<Sess
+          ion> {
+      52          val code = workerCode ?: return codeRequired()
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● It compiles. Now the tests, which still use the PIN login.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Bash(python3 - <<'EOF'
+      p='app/src/test/java/be/marche/travaux/data/PlanningApiTest.kt'…)
+  ⎿  Wrote HTML report to file:///home/jfsenechal/AndroidStudioProjects/App
+     Travaux/app/build/reports/lint-results-debug.html
+     Wrote SARIF report to file:///home/jfsenechal/AndroidStudioProjects/Ap
+     pTravaux/app/build/reports/lint-results-debug.sarif
+  ⎿  Updated app/src/test/java/be/marche/travaux/data/PlanningApiTest.kt
+     +32 -7
+       5  import be.marche.travaux.data.remote.AuthInterceptor
+       6  import be.marche.travaux.data.remote.TokenSource
+       7  import be.marche.travaux.data.remote.dto.Period
+       8 -import be.marche.travaux.data.remote.dto.PinLogin              
+       8  import be.marche.travaux.data.remote.dto.SaveEntry
+       9 +import be.marche.travaux.data.remote.dto.WorkerCode            
+      10 +import be.marche.travaux.data.remote.dto.WorkerLogin           
+      11  import be.marche.travaux.data.repository.PlanningRepository
+      12  import be.marche.travaux.data.repository.safeApiCall
+      13  import be.marche.travaux.di.NetworkModule
+     ...
+      100      }
+      101 
+      102      @Test
+      103 +    fun workerLoginInTwoSteps() = runBlocking {               
+      104 +        answer(200, """{"data":[{"id":2,"name":"Bernard Marie"
+          +},{"id":1,"name":"Dupont Alain"}]}""")                        
+      105 +        answer(                                               
+      106 +            200,                                              
+      107 +            """{"token":"1|abc","expires_at":"2027-06-15T08:59
+          +:11.000000Z",""" +                                            
+      108 +                """"account":{"type":"worker","id":1,"name":"D
+          +upont Alain","can_manage_planning":false}}""",                
+      109 +        )                                                     
+      110 +                                                              
+      111 +        val workers = safeApiCall { api.workers(WorkerCode("de
+          +pot-2027")).data } as ApiResult.Success                       
+      112 +        assertEquals(listOf("Bernard Marie", "Dupont Alain"), 
+          +workers.data.map { it.name })                                 
+      113 +        val session = safeApiCall { api.loginAsWorker(WorkerLo
+          +gin("depot-2027", 1, "test")) } as ApiResult.Success          
+      114 +        assertTrue(session.data.account.isWorker)             
+      115 +                                                              
+      116 +        val list = server.takeRequest()                       
+      117 +        assertEquals("/api/v1/login/workers", list.path)      
+      118 +        assertEquals("""{"code":"depot-2027"}""", list.body.re
+          +adUtf8())                                                     
+      119 +        assertEquals(                                         
+      120 +            """{"code":"depot-2027","employee_id":1,"device_na
+          +me":"test"}""",                                               
+      121 +            server.takeRequest().body.readUtf8(),             
+      122 +        )                                                     
+      123 +    }                                                         
+      124 +                                                              
+      125 +    @Test                                                     
+      126      fun loginFailures() = runBlocking {
+      103 -        answer(422, """{"message":"Code PIN incorrect.","error
+          -s":{"pin":["Code PIN incorrect."]},"trace":[]}""")            
+      127 +        answer(422, """{"message":"Code incorrect.","errors":{
+          +"code":["Code incorrect."]},"trace":[]}""")                   
+      128 +        answer(422, """{"message":"Ouvrier inconnu.","errors":
+          +{"employee_id":["Ouvrier inconnu."]}}""")                     
+     … +20 lines (ctrl+o to expand)
+
+● Tests pass. Quick check of the lint report for anything in the changed files:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Nothing in the changed files. I'm updating CLAUDE.md, which still describes
+  the PIN login.
+● Bash(python3 - <<'EOF'
+      p='CLAUDE.md'…)
+  ⎿  List of devices attached
+     48021JEKB02949  no permissions (user jfsenechal is not in the plugdev
+     gr
+     oup); see [http://developer.android.com/tools/device.html]
+     … +3 lines (ctrl+o to expand)
+  ⎿  Updated CLAUDE.md +5 -3
+       4 
+       5  ## Overview
+       6 
+       7 -Android client (`be.marche.travaux`, Kotlin + Jetpack Compose) 
+         -for the planning of the municipal works department. Workers sig
+         -n in with an 8-digit PIN, see their tasks and send feedback (re
+         -al day and duration). Planners sign in with a username and pass
+         -word and also create, edit and delete tasks.                   
+       7 +Android client (`be.marche.travaux`, Kotlin + Jetpack Compose) 
+         +for the planning of the municipal works department. Workers typ
+         +e the code shared by the whole team, tap their name in the list
+         + of workers, see their tasks and send feedback (real day and du
+         +ration). Planners sign in with a username and password and also
+         + create, edit and delete tasks.                                
+       8 
+       9  The backend is the Laravel project in `/var/www/apptravaux-lara
+          vel`. **Its `API.md` is the contract**: read it before changing
+           anything in `data/remote/`. When it is not precise enough, the
+           controllers, form requests and policies are in `app/Http/*/Api
+          /` and `app/Policies/PlanningEntryPolicy.php` there.
+      10 
+     ...
+      43 
+      44  **Session.** `SessionManager` holds the `AuthState` flow and pe
+          rsists the token and account in private preferences, excluded f
+          rom backups. `AuthInterceptor` sees it through the `TokenSource
+          ` interface (which lets the tests replace it), adds the token a
+          nd, on a 401, signs out. `TravauxApp` switches between the logi
+          n and the signed-in navigation from that state, so screens neve
+          r handle a 401. The signed-in navigation is keyed by the token,
+           so a new account never inherits the screens of the previous on
+          e.
+      45 
+      46 -**Errors.** Repository calls go through `safeApiCall`, which re
+         -turns `ApiResult` with a typed `ApiFailure`. Screens turn it in
+         -to text with `ApiFailure.text()`. Decide from the status and th
+         -e keys of `errors`, never from the message. General server mess
+         -ages may be in English, so only these are shown as received: `p
+         -in`, `username` and `code` at login, and `period` (overlap) in 
+         -the task form.                                                 
+      46 +**Errors.** Repository calls go through `safeApiCall`, which re
+         +turns `ApiResult` with a typed `ApiFailure`. Screens turn it in
+         +to text with `ApiFailure.text()`. Decide from the status and th
+         +e keys of `errors`, never from the message. General server mess
+         +ages may be in English, so only these are shown as received: `c
+         +ode`, `employee_id` and `username` at login, and `period` (over
+         +lap) in the task form.                                         
+      47 
+      48 +**Worker login.** `AuthRepository` keeps the team code in memor
+         +y only (never on disk, as API.md asks) once the server accepted
+         + it. "Changer d'ouvrier" in the Compte tab calls `switchWorker(
+         +)`, which revokes the token but keeps the code, so the login sc
+         +reen opens directly on the names. "Se déconnecter" forgets it. 
+         +If Android stopped the app, the code must be typed again. The p
+         +ersonal PIN (`POST /login/pin`) is kept aside on the server and
+         + not used by the app.                                          
+      49 +                                                               
+      50  **Refreshing.** There is no event bus. `MainScreen` and `TaskSc
+          reen` reload in `LifecycleResumeEffect`, which is how lists get
+           up to date after coming back from a feedback or a form. `Plann
+          ingRepository.known(id)` shows a task already received while it
+           is read again. `FeedbackViewModel` and `TaskFormViewModel` alw
+          ays read the task first, because someone else may have changed
+          it.
+      51 
+      52  **Navigation.** Typed routes are in `TravauxApp.kt`. The three
+          tabs are state inside `MainScreen`, not destinations, and their
+           view models are created there so that the badge of the "À comp
+          léter" tab is always up to date.
+     ...
+      56  - **View models of screens with text fields expose `var uiState
+           by mutableStateOf(...)`, not a `StateFlow`.** With a flow, the
+           value comes back to the field too late and fast typing is scra
+          mbled. The read-only screens (week, report, task) use `StateFlo
+          w`.
+      57  - `SaveEntry` must not have default values: an update replaces
+          the whole task, and kotlinx.serialization omits fields equal to
+           their default, which would clear them on the server.
+      58  - Show or hide actions from `entry.can` and `account.canManageP
+          lanning`; do not repeat the server's rules.
+      57 -- Do not add HTTP logging: requests carry the PIN, the password
+         - and the token.                                                
+      59 +- Do not add HTTP logging: requests carry the team code, the pa
+         +ssword and the token.                                          
+      60  - The interface is only in French, in `res/values/strings.xml`
+          (no `values-fr`). Dates are formatted with `Locale.FRENCH` in `
+          core/Formats.kt`.
+      61  - Colors: pink (`primary`) as in the admin panel, amber (`terti
+          ary`) for feedback that is expected or needs attention, green (
+          `LocalDoneColors`) for feedback already sent. Dynamic color is
+          deliberately not used.
+      62  - The light/dark choice (`ThemePreferences`) is applied by Andr
+          oid through `setApplicationNightMode`, so composables only use
+          `isSystemInDarkTheme()`.
+
+● J'ai fait le changement dans l'app, mais je ne l'ai pas encore essayé sur un
+  téléphone. Elle compile, les tests unitaires et le lint passent. Rien n'est
+  commité.
+
+  Pour un ouvrier, la connexion se fait en deux écrans :
+  1. Code de l'équipe : un champ masqué, avec un bouton pour afficher le code.
+     Il accepte des lettres, pas seulement des chiffres, puisque le serveur
+     prend n'importe quel texte.
+  2. Qui êtes-vous ? : la liste des ouvriers. L'ouvrier touche son nom et il est
+     connecté. Un champ de recherche apparaît au-delà de 8 noms, et il ignore
+     les accents.
+
+  La connexion par identifiant et mot de passe ne change pas. On y accède
+  toujours par « Je gère le planning », et on revient aux ouvriers par « Je suis
+  ouvrier ».
+
+  Pour changer d'ouvrier, il y a un bouton « Changer d'ouvrier » dans l'onglet
+  Compte. Il déconnecte l'ouvrier et ouvre directement la liste des noms, sans
+  retaper le code. « Se déconnecter » oublie le code, qu'il faudra donc retaper.
+
+  Ce qu'il faut savoir :
+  - Le code ne reste qu'en mémoire. API.md interdit de l'écrire sur le
+    téléphone. Si Android ferme l'app en arrière-plan, l'ouvrier suivant devra
+    retaper le code. Si tu veux éviter ça, je peux enregistrer le code chiffré
+    sur le téléphone, mais ça va contre l'API.md actuel.
+  - Si le code change sur le serveur, l'app revient à l'écran du code et affiche
+    le message du serveur.
+  - Si un ouvrier a été supprimé entre-temps, l'app affiche le message du
+    serveur et recharge la liste.
+  - Le code PIN a disparu de l'app : l'écran, l'appel POST /login/pin et les
+    textes. La route existe toujours sur le serveur, et Git garde l'ancien écran
+    si on veut le remettre.
+  - Tests : PlanningApiTest couvre maintenant les deux étapes (ce qui est envoyé
+    et ce qui est reçu) et les erreurs propres au code et à employee_id.
+  - CLAUDE.md décrit la nouvelle connexion.
+
+  Je n'ai pas pu installer l'app sur ton téléphone : adb répond « no permissions
+  », parce que ton utilisateur n'est pas dans le groupe plugdev. Le serveur
+  local tourne et l'appel /login/workers répond bien. Pour essayer, tape ! sudo 
+  usermod -aG plugdev $USER, puis déconnecte ta session Linux et reconnecte-toi
+  et rebranche le téléphone. Ensuite ./gradlew installDebug, avec adb reverse
+  comme d'habitude. Le code de ton .env local est 12345678.
+
+✻ Baked for 5m 1s · done 13:43

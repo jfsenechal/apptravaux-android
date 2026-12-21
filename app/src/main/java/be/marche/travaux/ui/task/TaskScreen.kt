@@ -215,6 +215,9 @@ private fun FeedbackSection(entry: PlanningEntry, onFeedback: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        entry.feedbackComment?.takeIf { it.isNotBlank() }?.let { comment ->
+            Text(comment, style = MaterialTheme.typography.bodyLarge)
+        }
     } else {
         Text(
             stringResource(if (entry.isEligible) R.string.task_feedback_none else R.string.task_not_eligible),

@@ -22,9 +22,17 @@
     <string name="warnings_title">Enregistré, avec des points d’attention</string>
 
     <!-- Connexion -->
-    <string name="login_pin_title">Votre code PIN</string>
-    <string name="login_pin_help">Les 8 chiffres reçus de votre responsable.</string>
-    <string name="login_pin_progress">Code PIN, %1$d chiffres sur 8</string>
+    <string name="login_team_title">Code de l’équipe</string>
+    <string name="login_team_help">Le code commun à tous les ouvriers, donné par votre responsable.</string>
+    <string name="login_team_code">Code de l’équipe</string>
+    <string name="login_show_code">Afficher le code</string>
+    <string name="login_hide_code">Masquer le code</string>
+    <string name="login_workers_title">Qui êtes-vous ?</string>
+    <string name="login_workers_help">Touchez votre nom.</string>
+    <string name="login_workers_search">Rechercher un nom</string>
+    <string name="login_workers_empty">Aucun ouvrier n’est enregistré. Prévenez votre responsable.</string>
+    <string name="login_workers_no_match">Aucun nom ne correspond.</string>
+    <string name="login_signing_in">Connexion en cours</string>
     <string name="login_password_title">Connexion planning</string>
     <string name="login_password_help">Avec votre compte de l’application web.</string>
     <string name="login_code_title">Code de vérification</string>
@@ -36,7 +44,7 @@
     <string name="login_hide_password">Masquer le mot de passe</string>
     <string name="login_submit">Se connecter</string>
     <string name="login_use_password">Je gère le planning</string>
-    <string name="login_use_pin">Se connecter avec un code PIN</string>
+    <string name="login_use_worker">Je suis ouvrier</string>
     <string name="login_no_access">Votre compte n’a pas accès au planning.</string>
 
     <!-- Navigation -->
@@ -104,6 +112,12 @@
     <string name="feedback_date_error">Choisissez un jour qui n’est pas dans le futur.</string>
     <string name="feedback_replace">Un retour de %1$s existe déjà. Votre envoi le remplacera.</string>
     <string name="feedback_replace_by">%1$s a déjà envoyé un retour de %2$s. Votre envoi le remplacera.</string>
+    <string name="feedback_comment">Un commentaire ?</string>
+    <string name="feedback_comment_label">Commentaire (facultatif)</string>
+    <string name="feedback_comment_dictate">Dicter le commentaire</string>
+    <string name="feedback_comment_prompt">Dites votre commentaire</string>
+    <string name="feedback_comment_no_voice">La dictée n’est pas disponible sur ce téléphone.</string>
+    <string name="feedback_comment_error">Le commentaire ne peut pas dépasser 2000 caractères.</string>
     <string name="feedback_submit">Envoyer le retour</string>
     <string name="feedback_sent">Retour envoyé</string>
 
@@ -144,7 +158,9 @@
     <string name="account_planner">Planning</string>
     <string name="account_logout">Se déconnecter</string>
     <string name="account_logout_title">Se déconnecter ?</string>
-    <string name="account_logout_worker">Il faudra votre code PIN pour vous reconnecter. Si vous ne l’avez plus, demandez-en un nouveau à votre responsable.</string>
+    <string name="account_logout_worker">Il faudra le code de l’équipe pour se reconnecter. Pour laisser la place à un collègue, utilisez plutôt « Changer d’ouvrier ».</string>
+    <string name="account_switch">Changer d’ouvrier</string>
+    <string name="account_switch_help">Pour qu’un collègue choisisse son nom dans la liste.</string>
     <string name="account_logout_planner">Il faudra votre mot de passe pour vous reconnecter.</string>
     <string name="theme_title">Affichage</string>
     <string name="theme_auto">Auto</string>

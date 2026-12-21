@@ -1,6 +1,12 @@
 package be.marche.travaux.ui.feedback
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.speech.RecognizerIntent
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +15,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -16,9 +23,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -31,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -199,6 +210,19 @@ private fun FeedbackForm(entry: PlanningEntry, state: FeedbackUiState, viewModel
             }
         }
 
+        Text(
+            stringResource(R.string.feedback_comment),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        CommentField(
+            value = state.comment,
+            onValueChange = viewModel::onCommentChange,
+            onDictated = viewModel::onDictated,
+            isError = invalid?.has("feedback_comment") == true,
+        )
+        if (invalid?.has("feedback_comment") == true) FieldError(stringResource(R.string.feedback_comment_error))
+
         if (state.failure != null && invalid == null) Notice(state.failure.text())
         SubmitButton(
             text = stringResource(R.string.feedback_submit),
@@ -228,5 +252,49 @@ private fun NumberField(
         textStyle = MaterialTheme.typography.headlineSmall,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = imeAction),
         modifier = modifier,
+    )
+}
+
+/** A free text field. The microphone opens the speech recognition of the phone, whose text is added at the end. */
+@Composable
+private fun CommentField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    onDictated: (String) -> Unit,
+    isError: Boolean,
+) {
+    val context = LocalContext.current
+    val prompt = stringResource(R.string.feedback_comment_prompt)
+    val noVoice = stringResource(R.string.feedback_comment_no_voice)
+    val dictation = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let(onDictated)
+        }
+    }
+
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(stringResource(R.string.feedback_comment_label)) },
+        isError = isError,
+        minLines = 3,
+        supportingText = { Text("${value.length} / $MAX_COMMENT") },
+        trailingIcon = {
+            IconButton(
+                onClick = {
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fr-BE")
+                        .putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
+                    try {
+                        dictation.launch(intent)
+                    } catch (_: ActivityNotFoundException) {
+                        Toast.makeText(context, noVoice, Toast.LENGTH_LONG).show()
+                    }
+                },
+            ) { Icon(Icons.Filled.Mic, contentDescription = stringResource(R.string.feedback_comment_dictate)) }
+        },
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        modifier = Modifier.fillMaxWidth(),
     )
 }

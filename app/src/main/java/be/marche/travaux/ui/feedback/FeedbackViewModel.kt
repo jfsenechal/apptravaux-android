@@ -18,6 +18,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.launch
 
 const val MAX_MINUTES = 24 * 60
+const val MAX_COMMENT = 2000
 
 /** Total minutes, or null when what was typed is not a duration between 1 minute and 24 hours. */
 fun parseDuration(hours: String, minutes: String): Int? {
@@ -33,6 +34,7 @@ data class FeedbackUiState(
     val date: LocalDate? = null,
     val hours: String = "",
     val minutes: String = "",
+    val comment: String = "",
     val isSending: Boolean = false,
     /** Set once the person tried to send an incomplete form. */
     val showErrors: Boolean = false,
@@ -77,6 +79,7 @@ class FeedbackViewModel @Inject constructor(
                             date = entry.date,
                             hours = duration?.let { total -> (total / 60).toString() }.orEmpty(),
                             minutes = duration?.let { total -> (total % 60).toString() }.orEmpty(),
+                            comment = entry.feedbackComment.orEmpty(),
                             // The task may have changed since its button was shown.
                             failure = ApiFailure.Forbidden.takeUnless { entry.can.giveFeedback },
                         )
@@ -97,6 +100,19 @@ class FeedbackViewModel @Inject constructor(
     fun onPreset(total: Int) =
         onDurationChange { it.copy(hours = (total / 60).toString(), minutes = (total % 60).toString()) }
 
+    fun onCommentChange(value: String) = update { it.copy(comment = value.take(MAX_COMMENT), failure = null) }
+
+    /** Adds what was dictated after what is already typed. */
+    fun onDictated(text: String) {
+        val spoken = text.trim()
+        if (spoken.isEmpty()) return
+        update {
+            val typed = it.comment.trimEnd()
+            val joined = if (typed.isEmpty()) spoken.replaceFirstChar(Char::uppercaseChar) else "$typed $spoken"
+            it.copy(comment = joined.take(MAX_COMMENT), failure = null)
+        }
+    }
+
     fun send() {
         val state = uiState
         if (state.isSending) return
@@ -108,7 +124,7 @@ class FeedbackViewModel @Inject constructor(
         }
         update { it.copy(isSending = true, failure = null) }
         viewModelScope.launch {
-            val result = planning.sendFeedback(id, date, duration)
+            val result = planning.sendFeedback(id, date, duration, state.comment.trim().ifEmpty { null })
             update {
                 when (result) {
                     is ApiResult.Success ->

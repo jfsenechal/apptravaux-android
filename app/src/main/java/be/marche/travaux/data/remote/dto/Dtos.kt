@@ -16,8 +16,16 @@ object LocalDateSerializer : KSerializer<LocalDate> {
     override fun deserialize(decoder: Decoder): LocalDate = LocalDate.parse(decoder.decodeString())
 }
 
+/** The code shared by all the workers. */
 @Serializable
-data class PinLogin(val pin: String, @SerialName("device_name") val deviceName: String)
+data class WorkerCode(val code: String)
+
+@Serializable
+data class WorkerLogin(
+    val code: String,
+    @SerialName("employee_id") val employeeId: Long,
+    @SerialName("device_name") val deviceName: String,
+)
 
 @Serializable
 data class PasswordLogin(
@@ -75,6 +83,7 @@ data class PlanningEntry(
     val employees: List<NamedRef>,
     @SerialName("is_eligible") val isEligible: Boolean,
     @SerialName("duration_minutes") val durationMinutes: Int?,
+    @SerialName("feedback_comment") val feedbackComment: String? = null,
     @SerialName("has_feedback") val hasFeedback: Boolean,
     @SerialName("feedback_by") val feedbackBy: NamedRef?,
     val can: Permissions,
@@ -87,6 +96,8 @@ data class PlanningEntry(
 data class Feedback(
     @Serializable(LocalDateSerializer::class) val date: LocalDate,
     @SerialName("duration_minutes") val durationMinutes: Int,
+    /** No default value: the server clears the comment when it is missing or null, so it is always sent. */
+    @SerialName("feedback_comment") val comment: String?,
 )
 
 /** No default values here: an update replaces the whole task, so every field must be sent. */

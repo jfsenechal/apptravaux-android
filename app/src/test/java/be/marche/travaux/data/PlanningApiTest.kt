@@ -5,8 +5,9 @@ import be.marche.travaux.core.ApiResult
 import be.marche.travaux.data.remote.AuthInterceptor
 import be.marche.travaux.data.remote.TokenSource
 import be.marche.travaux.data.remote.dto.Period
-import be.marche.travaux.data.remote.dto.PinLogin
 import be.marche.travaux.data.remote.dto.SaveEntry
+import be.marche.travaux.data.remote.dto.WorkerCode
+import be.marche.travaux.data.remote.dto.WorkerLogin
 import be.marche.travaux.data.repository.PlanningRepository
 import be.marche.travaux.data.repository.safeApiCall
 import be.marche.travaux.di.NetworkModule
@@ -82,6 +83,27 @@ class PlanningApiTest {
     }
 
     @Test
+    fun feedbackAlwaysSendsTheComment() = runBlocking {
+        answer(200, """{"data":${task(4)}}""")
+        answer(200, """{"data":${task(4)}}""")
+
+        val result = planning.sendFeedback(4, LocalDate.of(2026, 4, 15), 135, "Haie plus longue") as ApiResult.Success
+        planning.sendFeedback(4, LocalDate.of(2026, 4, 15), 135, null)
+
+        assertEquals("Haie plus longue", result.data.data.feedbackComment)
+        val sent = server.takeRequest()
+        assertEquals("/api/v1/planning-entries/4/feedback", sent.path)
+        assertEquals(
+            """{"date":"2026-04-15","duration_minutes":135,"feedback_comment":"Haie plus longue"}""",
+            sent.body.readUtf8(),
+        )
+        assertEquals(
+            """{"date":"2026-04-15","duration_minutes":135,"feedback_comment":null}""",
+            server.takeRequest().body.readUtf8(),
+        )
+    }
+
+    @Test
     fun rejectedTokenIsForgotten() = runBlocking {
         answer(401, """{"message":"Unauthenticated."}""")
         assertEquals(ApiResult.Failure(ApiFailure.Unauthorized), planning.entry(1))
@@ -99,20 +121,44 @@ class PlanningApiTest {
     }
 
     @Test
+    fun workerLoginInTwoSteps() = runBlocking {
+        answer(200, """{"data":[{"id":2,"name":"Bernard Marie"},{"id":1,"name":"Dupont Alain"}]}""")
+        answer(
+            200,
+            """{"token":"1|abc","expires_at":"2027-06-15T08:59:11.000000Z",""" +
+                """"account":{"type":"worker","id":1,"name":"Dupont Alain","can_manage_planning":false}}""",
+        )
+
+        val workers = safeApiCall { api.workers(WorkerCode("depot-2027")).data } as ApiResult.Success
+        assertEquals(listOf("Bernard Marie", "Dupont Alain"), workers.data.map { it.name })
+        val session = safeApiCall { api.loginAsWorker(WorkerLogin("depot-2027", 1, "test")) } as ApiResult.Success
+        assertTrue(session.data.account.isWorker)
+
+        val list = server.takeRequest()
+        assertEquals("/api/v1/login/workers", list.path)
+        assertEquals("""{"code":"depot-2027"}""", list.body.readUtf8())
+        assertEquals(
+            """{"code":"depot-2027","employee_id":1,"device_name":"test"}""",
+            server.takeRequest().body.readUtf8(),
+        )
+    }
+
+    @Test
     fun loginFailures() = runBlocking {
-        answer(422, """{"message":"Code PIN incorrect.","errors":{"pin":["Code PIN incorrect."]},"trace":[]}""")
+        answer(422, """{"message":"Code incorrect.","errors":{"code":["Code incorrect."]},"trace":[]}""")
+        answer(422, """{"message":"Ouvrier inconnu.","errors":{"employee_id":["Ouvrier inconnu."]}}""")
         server.enqueue(MockResponse().setResponseCode(429).setHeader("Retry-After", "42").setBody("{}"))
         answer(500, "<html>")
 
-        val invalid = (login() as ApiResult.Failure).error as ApiFailure.Invalid
-        assertEquals("Code PIN incorrect.", invalid.first("pin"))
+        val wrongCode = (login() as ApiResult.Failure).error as ApiFailure.Invalid
+        assertEquals("Code incorrect.", wrongCode.first("code"))
+        val removed = (login() as ApiResult.Failure).error as ApiFailure.Invalid
+        assertTrue(removed.has("employee_id"))
         assertEquals(ApiResult.Failure(ApiFailure.TooManyAttempts(42)), login())
         assertEquals(ApiResult.Failure(ApiFailure.Server), login())
-        // The first zero of the PIN must survive.
-        assertTrue(server.takeRequest().body.readUtf8().contains(""""pin":"04718263""""))
     }
 
-    private suspend fun login() = safeApiCall { api.loginWithPin(PinLogin("04718263", "test")) }
+    private suspend fun login() = safeApiCall { api.loginAsWorker(WorkerLogin("depot-2027", 1, "test")) }
 
     private fun answer(code: Int, body: String) =
         server.enqueue(MockResponse().setResponseCode(code).setHeader("Content-Type", "application/json").setBody(body))
@@ -123,7 +169,7 @@ class PlanningApiTest {
     private fun task(id: Int) = """
         {"id":$id,"date":"2026-04-15","period":"morning","period_label":"Matin","description":"Taille des haies",
         "locations":["Rue du Parc 12"],"team":null,"category":{"id":1,"name":"Espaces verts"},
-        "employees":[{"id":1,"name":"Dupont Alain"}],"is_eligible":true,"duration_minutes":null,"has_feedback":false,
+        "employees":[{"id":1,"name":"Dupont Alain"}],"is_eligible":true,"duration_minutes":null,"feedback_comment":"Haie plus longue","has_feedback":false,
         "feedback_by":null,"can":{"update":false,"delete":false,"give_feedback":true},"new_field":1}
     """.trimIndent()
 }

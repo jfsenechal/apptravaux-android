@@ -24,7 +24,7 @@ object NetworkModule {
     @Singleton
     fun provideJson(): Json = Json { ignoreUnknownKeys = true }
 
-    /** No HTTP logging: the requests carry the PIN, the password and the token. */
+    /** No HTTP logging: the requests carry the team code, the password and the token. */
     @Provides
     @Singleton
     fun provideOkHttpClient(sessions: SessionManager): OkHttpClient =

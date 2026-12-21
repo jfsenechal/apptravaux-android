@@ -22,7 +22,7 @@ sealed interface AuthState {
 
 /**
  * The session, in memory and in the private storage of the app (excluded from the backups).
- * The PIN and the password are never stored.
+ * The team code and the password are never stored.
  */
 @Singleton
 class SessionManager @Inject constructor(

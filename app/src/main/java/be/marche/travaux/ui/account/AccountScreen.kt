@@ -8,6 +8,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.SwitchAccount
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +56,10 @@ class AccountViewModel @Inject constructor(
     fun logout() {
         viewModelScope.launch { auth.logout() }
     }
+
+    fun switchWorker() {
+        viewModelScope.launch { auth.switchWorker() }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -78,6 +84,27 @@ fun AccountScreen(account: Account, viewModel: AccountViewModel = hiltViewModel(
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (account.isWorker) {
+                Button(
+                    onClick = {
+                        leaving = true
+                        viewModel.switchWorker()
+                    },
+                    enabled = !leaving,
+                    modifier = Modifier
+                        .padding(top = 16.dp)
+                        .readableWidth()
+                        .heightIn(min = 56.dp),
+                ) {
+                    Icon(Icons.Filled.SwitchAccount, contentDescription = null)
+                    Text(stringResource(R.string.account_switch), Modifier.padding(start = 12.dp))
+                }
+                Text(
+                    stringResource(R.string.account_switch_help),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Text(
                 stringResource(R.string.theme_title),
                 style = MaterialTheme.typography.titleMedium,

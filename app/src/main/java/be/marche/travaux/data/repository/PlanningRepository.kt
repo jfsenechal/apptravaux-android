@@ -44,8 +44,14 @@ class PlanningRepository @Inject constructor(private val api: PlanningApi) {
     suspend fun entry(id: Long): ApiResult<PlanningEntry> =
         safeApiCall { api.entry(id).data.also(::remember) }.forgetIfGone(id)
 
-    suspend fun sendFeedback(id: Long, date: LocalDate, minutes: Int): ApiResult<Envelope<PlanningEntry>> =
-        safeApiCall { api.sendFeedback(id, Feedback(date, minutes)).also { remember(it.data) } }.forgetIfGone(id)
+    suspend fun sendFeedback(
+        id: Long,
+        date: LocalDate,
+        minutes: Int,
+        comment: String?,
+    ): ApiResult<Envelope<PlanningEntry>> = safeApiCall {
+        api.sendFeedback(id, Feedback(date, minutes, comment)).also { remember(it.data) }
+    }.forgetIfGone(id)
 
     suspend fun options(): ApiResult<PlanningOptions> = safeApiCall { api.options().data }
 

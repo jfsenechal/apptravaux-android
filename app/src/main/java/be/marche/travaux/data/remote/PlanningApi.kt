@@ -3,13 +3,15 @@ package be.marche.travaux.data.remote
 import be.marche.travaux.data.remote.dto.Account
 import be.marche.travaux.data.remote.dto.Envelope
 import be.marche.travaux.data.remote.dto.Feedback
+import be.marche.travaux.data.remote.dto.NamedRef
 import be.marche.travaux.data.remote.dto.Page
 import be.marche.travaux.data.remote.dto.PasswordLogin
-import be.marche.travaux.data.remote.dto.PinLogin
 import be.marche.travaux.data.remote.dto.PlanningEntry
 import be.marche.travaux.data.remote.dto.PlanningOptions
 import be.marche.travaux.data.remote.dto.SaveEntry
 import be.marche.travaux.data.remote.dto.Session
+import be.marche.travaux.data.remote.dto.WorkerCode
+import be.marche.travaux.data.remote.dto.WorkerLogin
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -22,8 +24,12 @@ import java.time.LocalDate
 
 /** Documented in API.md of apptravaux-laravel. */
 interface PlanningApi {
-    @POST("login/pin")
-    suspend fun loginWithPin(@Body body: PinLogin): Session
+    /** The workers, sorted by name, for the shared code. */
+    @POST("login/workers")
+    suspend fun workers(@Body body: WorkerCode): Envelope<List<NamedRef>>
+
+    @POST("login/worker")
+    suspend fun loginAsWorker(@Body body: WorkerLogin): Session
 
     @POST("login/password")
     suspend fun loginWithPassword(@Body body: PasswordLogin): Session
