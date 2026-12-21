@@ -41,7 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import be.marche.travaux.R
 import be.marche.travaux.core.ApiFailure
 import be.marche.travaux.core.formatDayWithYear
-import be.marche.travaux.data.remote.dto.PlanningEntry
+import be.marche.travaux.data.remote.dto.Task
 import be.marche.travaux.ui.common.BackButton
 import be.marche.travaux.ui.common.ConfirmDialog
 import be.marche.travaux.ui.common.DayBar
@@ -159,7 +159,7 @@ fun TaskScreen(
 }
 
 @Composable
-private fun TaskDetails(entry: PlanningEntry, onFeedback: () -> Unit) {
+private fun TaskDetails(entry: Task, onFeedback: () -> Unit) {
     Row(Modifier.height(IntrinsicSize.Min)) {
         DayBar(entry.period)
         Column(Modifier.padding(start = 16.dp)) {
@@ -198,7 +198,7 @@ private fun Field(label: String, values: List<String>) {
 }
 
 @Composable
-private fun FeedbackSection(entry: PlanningEntry, onFeedback: () -> Unit) {
+private fun FeedbackSection(entry: Task, onFeedback: () -> Unit) {
     Text(stringResource(R.string.task_feedback_section), style = MaterialTheme.typography.titleMedium)
 
     val duration = entry.durationMinutes

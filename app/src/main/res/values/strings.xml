@@ -33,7 +33,7 @@
     <string name="login_workers_empty">Aucun ouvrier n’est enregistré. Prévenez votre responsable.</string>
     <string name="login_workers_no_match">Aucun nom ne correspond.</string>
     <string name="login_signing_in">Connexion en cours</string>
-    <string name="login_password_title">Connexion planning</string>
+    <string name="login_password_title">Connexion gestionnaire</string>
     <string name="login_password_help">Avec votre compte de l’application web.</string>
     <string name="login_code_title">Code de vérification</string>
     <string name="login_code_help">Les 6 chiffres affichés par votre application d’authentification.</string>
@@ -43,12 +43,12 @@
     <string name="login_show_password">Afficher le mot de passe</string>
     <string name="login_hide_password">Masquer le mot de passe</string>
     <string name="login_submit">Se connecter</string>
-    <string name="login_use_password">Je gère le planning</string>
+    <string name="login_use_password">Je gère les tâches</string>
     <string name="login_use_worker">Je suis ouvrier</string>
-    <string name="login_no_access">Votre compte n’a pas accès au planning.</string>
+    <string name="login_no_access">Votre compte n’a pas accès aux tâches.</string>
 
     <!-- Navigation -->
-    <string name="nav_week">Planning</string>
+    <string name="nav_week">Tâches</string>
     <string name="nav_report">À compléter</string>
     <string name="nav_account">Compte</string>
 
@@ -89,13 +89,13 @@
     <string name="task_employees">Ouvriers</string>
     <string name="task_feedback_section">Retour des ouvriers</string>
     <string name="task_feedback_by">Envoyé par %1$s</string>
-    <string name="task_feedback_by_planner">Encodé par le planning</string>
+    <string name="task_feedback_by_planner">Encodé par un gestionnaire</string>
     <string name="task_feedback_none">Pas encore de retour</string>
     <string name="task_not_eligible">Aucun retour n’est demandé pour cette tâche.</string>
     <string name="task_edit">Modifier la tâche</string>
     <string name="task_delete">Supprimer la tâche</string>
     <string name="task_delete_title">Supprimer cette tâche ?</string>
-    <string name="task_delete_text">Elle disparaîtra du planning de tous les ouvriers. Cette action est définitive.</string>
+    <string name="task_delete_text">Elle disparaîtra des tâches de tous les ouvriers. Cette action est définitive.</string>
     <string name="task_delete_confirm">Supprimer</string>
     <string name="task_deleted">Tâche supprimée</string>
 
@@ -155,7 +155,7 @@
 
     <!-- Compte -->
     <string name="account_worker">Ouvrier</string>
-    <string name="account_planner">Planning</string>
+    <string name="account_planner">Gestionnaire</string>
     <string name="account_logout">Se déconnecter</string>
     <string name="account_logout_title">Se déconnecter ?</string>
     <string name="account_logout_worker">Il faudra le code de l’équipe pour se reconnecter. Pour laisser la place à un collègue, utilisez plutôt « Changer d’ouvrier ».</string>

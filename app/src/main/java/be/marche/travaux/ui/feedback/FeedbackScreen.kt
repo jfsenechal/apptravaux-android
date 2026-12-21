@@ -50,7 +50,7 @@ import be.marche.travaux.R
 import be.marche.travaux.core.ApiFailure
 import be.marche.travaux.core.formatDay
 import be.marche.travaux.core.formatDuration
-import be.marche.travaux.data.remote.dto.PlanningEntry
+import be.marche.travaux.data.remote.dto.Task
 import be.marche.travaux.ui.common.BackButton
 import be.marche.travaux.ui.common.DateField
 import be.marche.travaux.ui.common.FieldError
@@ -125,7 +125,7 @@ fun FeedbackScreen(onDone: () -> Unit, viewModel: FeedbackViewModel = hiltViewMo
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FeedbackForm(entry: PlanningEntry, state: FeedbackUiState, viewModel: FeedbackViewModel) {
+private fun FeedbackForm(entry: Task, state: FeedbackUiState, viewModel: FeedbackViewModel) {
     val today = LocalDate.now()
     val attention = MaterialTheme.colorScheme.tertiaryContainer
     val invalid = state.failure as? ApiFailure.Invalid

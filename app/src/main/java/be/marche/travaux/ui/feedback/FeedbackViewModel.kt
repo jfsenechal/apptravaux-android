@@ -9,8 +9,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import be.marche.travaux.core.ApiFailure
 import be.marche.travaux.core.ApiResult
-import be.marche.travaux.data.remote.dto.PlanningEntry
-import be.marche.travaux.data.repository.PlanningRepository
+import be.marche.travaux.data.remote.dto.Task
+import be.marche.travaux.data.repository.TaskRepository
 import be.marche.travaux.ui.navigation.FeedbackRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
@@ -29,7 +29,7 @@ fun parseDuration(hours: String, minutes: String): Int? {
 }
 
 data class FeedbackUiState(
-    val entry: PlanningEntry? = null,
+    val entry: Task? = null,
     /** Starts with the date of the task. It can be in the future then, but such a date is never sent. */
     val date: LocalDate? = null,
     val hours: String = "",
@@ -47,7 +47,7 @@ data class FeedbackUiState(
 
 @HiltViewModel
 class FeedbackViewModel @Inject constructor(
-    private val planning: PlanningRepository,
+    private val tasks: TaskRepository,
     savedState: SavedStateHandle,
 ) : ViewModel() {
 
@@ -69,7 +69,7 @@ class FeedbackViewModel @Inject constructor(
     fun load() {
         update { it.copy(failure = null) }
         viewModelScope.launch {
-            when (val result = planning.entry(id)) {
+            when (val result = tasks.entry(id)) {
                 is ApiResult.Success -> {
                     val entry = result.data
                     val duration = entry.durationMinutes
@@ -124,7 +124,7 @@ class FeedbackViewModel @Inject constructor(
         }
         update { it.copy(isSending = true, failure = null) }
         viewModelScope.launch {
-            val result = planning.sendFeedback(id, date, duration, state.comment.trim().ifEmpty { null })
+            val result = tasks.sendFeedback(id, date, duration, state.comment.trim().ifEmpty { null })
             update {
                 when (result) {
                     is ApiResult.Success ->

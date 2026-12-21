@@ -43,7 +43,7 @@ data class Account(
     val type: String,
     val id: Long,
     val name: String,
-    @SerialName("can_manage_planning") val canManagePlanning: Boolean,
+    @SerialName("can_manage_tasks") val canManageTasks: Boolean,
 ) {
     val isWorker: Boolean get() = type == "worker"
 }
@@ -71,7 +71,7 @@ data class Permissions(
 )
 
 @Serializable
-data class PlanningEntry(
+data class Task(
     val id: Long,
     @Serializable(LocalDateSerializer::class) val date: LocalDate,
     val period: Period,
@@ -113,7 +113,7 @@ data class SaveEntry(
 )
 
 @Serializable
-data class PlanningOptions(
+data class TaskOptions(
     val periods: List<PeriodOption>,
     val teams: List<TeamOption>,
     val employees: List<NamedRef>,

@@ -4,8 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import be.marche.travaux.core.ApiFailure
 import be.marche.travaux.core.ApiResult
-import be.marche.travaux.data.remote.dto.PlanningEntry
-import be.marche.travaux.data.repository.PlanningRepository
+import be.marche.travaux.data.remote.dto.Task
+import be.marche.travaux.data.repository.TaskRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,7 +19,7 @@ import javax.inject.Inject
 data class ReportUiState(
     val today: LocalDate = LocalDate.now(),
     /** Null until the list has been read once. */
-    val entries: List<PlanningEntry>? = null,
+    val entries: List<Task>? = null,
     val total: Int = 0,
     val nextPage: Int? = null,
     val isRefreshing: Boolean = false,
@@ -28,7 +28,7 @@ data class ReportUiState(
 )
 
 @HiltViewModel
-class ReportViewModel @Inject constructor(private val planning: PlanningRepository) : ViewModel() {
+class ReportViewModel @Inject constructor(private val tasks: TaskRepository) : ViewModel() {
 
     private var loading: Job? = null
 
@@ -51,7 +51,7 @@ class ReportViewModel @Inject constructor(private val planning: PlanningReposito
     private fun load(page: Int) {
         loading?.cancel()
         loading = viewModelScope.launch {
-            val result = planning.awaitingFeedback(page)
+            val result = tasks.awaitingFeedback(page)
             _uiState.update { state ->
                 when (result) {
                     is ApiResult.Success -> {

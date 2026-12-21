@@ -5,7 +5,7 @@ import be.marche.travaux.core.ApiFailure
 import be.marche.travaux.core.ApiResult
 import be.marche.travaux.data.auth.AuthState
 import be.marche.travaux.data.auth.SessionManager
-import be.marche.travaux.data.remote.PlanningApi
+import be.marche.travaux.data.remote.TaskApi
 import be.marche.travaux.data.remote.dto.NamedRef
 import be.marche.travaux.data.remote.dto.PasswordLogin
 import be.marche.travaux.data.remote.dto.Session
@@ -17,9 +17,9 @@ import javax.inject.Singleton
 
 @Singleton
 class AuthRepository @Inject constructor(
-    private val api: PlanningApi,
+    private val api: TaskApi,
     private val sessions: SessionManager,
-    private val planning: PlanningRepository,
+    private val tasks: TaskRepository,
 ) {
     val state: StateFlow<AuthState> = sessions.state
 
@@ -84,13 +84,13 @@ class AuthRepository @Inject constructor(
     private suspend fun endSession() {
         safeApiCall { api.logout().throwIfFailed() }
         sessions.signOut()
-        planning.forget()
+        tasks.forget()
     }
 
     private suspend fun login(block: suspend () -> Session): ApiResult<Session> {
         val result = safeApiCall(block)
         if (result is ApiResult.Success) {
-            planning.forget()
+            tasks.forget()
             sessions.signIn(result.data)
         }
         return result

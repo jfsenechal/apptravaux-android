@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import be.marche.travaux.R
 import be.marche.travaux.core.ApiFailure
-import be.marche.travaux.data.remote.dto.PlanningOptions
+import be.marche.travaux.data.remote.dto.TaskOptions
 import be.marche.travaux.data.remote.dto.TeamOption
 import be.marche.travaux.ui.common.BackButton
 import be.marche.travaux.ui.common.Choice
@@ -132,7 +132,7 @@ fun TaskFormScreen(onDone: () -> Unit, viewModel: TaskFormViewModel = hiltViewMo
 }
 
 @Composable
-private fun TaskForm(state: TaskFormUiState, options: PlanningOptions, viewModel: TaskFormViewModel) {
+private fun TaskForm(state: TaskFormUiState, options: TaskOptions, viewModel: TaskFormViewModel) {
     val draft = state.draft
     val invalid = state.failure as? ApiFailure.Invalid
 
@@ -266,7 +266,7 @@ private fun TeamField(teams: List<TeamOption>, selected: Long?, onSelect: (TeamO
 }
 
 @Composable
-private fun EmployeesField(options: PlanningOptions, selected: List<Long>, onChange: (List<Long>) -> Unit) {
+private fun EmployeesField(options: TaskOptions, selected: List<Long>, onChange: (List<Long>) -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
     val chosen = options.employees.filter { it.id in selected }
 

@@ -96,7 +96,7 @@ fun MainScreen(
             when (tab) {
                 Tab.WEEK -> WeekScreen(
                     state = week,
-                    canManage = account.canManagePlanning,
+                    canManage = account.canManageTasks,
                     onShowWeek = weekViewModel::showWeek,
                     onRefresh = weekViewModel::refresh,
                     onOpenTask = onOpenTask,

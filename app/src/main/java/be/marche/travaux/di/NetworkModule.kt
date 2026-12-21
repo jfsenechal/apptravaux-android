@@ -3,7 +3,7 @@ package be.marche.travaux.di
 import be.marche.travaux.BuildConfig
 import be.marche.travaux.data.auth.SessionManager
 import be.marche.travaux.data.remote.AuthInterceptor
-import be.marche.travaux.data.remote.PlanningApi
+import be.marche.travaux.data.remote.TaskApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -32,14 +32,14 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun providePlanningApi(client: OkHttpClient, json: Json): PlanningApi =
-        createPlanningApi(BuildConfig.API_URL, client, json)
+    fun provideTaskApi(client: OkHttpClient, json: Json): TaskApi =
+        createTaskApi(BuildConfig.API_URL, client, json)
 }
 
-fun createPlanningApi(baseUrl: String, client: OkHttpClient, json: Json): PlanningApi =
+fun createTaskApi(baseUrl: String, client: OkHttpClient, json: Json): TaskApi =
     Retrofit.Builder()
         .baseUrl(baseUrl)
         .client(client)
         .addConverterFactory(json.asConverterFactory("application/json; charset=utf-8".toMediaType()))
         .build()
-        .create(PlanningApi::class.java)
+        .create(TaskApi::class.java)

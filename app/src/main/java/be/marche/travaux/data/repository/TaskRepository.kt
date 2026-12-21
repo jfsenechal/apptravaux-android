@@ -2,12 +2,12 @@ package be.marche.travaux.data.repository
 
 import be.marche.travaux.core.ApiFailure
 import be.marche.travaux.core.ApiResult
-import be.marche.travaux.data.remote.PlanningApi
+import be.marche.travaux.data.remote.TaskApi
 import be.marche.travaux.data.remote.dto.Envelope
 import be.marche.travaux.data.remote.dto.Feedback
 import be.marche.travaux.data.remote.dto.Page
-import be.marche.travaux.data.remote.dto.PlanningEntry
-import be.marche.travaux.data.remote.dto.PlanningOptions
+import be.marche.travaux.data.remote.dto.Task
+import be.marche.travaux.data.remote.dto.TaskOptions
 import be.marche.travaux.data.remote.dto.SaveEntry
 import java.time.LocalDate
 import java.util.concurrent.ConcurrentHashMap
@@ -15,18 +15,18 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class PlanningRepository @Inject constructor(private val api: PlanningApi) {
+class TaskRepository @Inject constructor(private val api: TaskApi) {
 
     /** Tasks already received, to open a task at once while it is read again. */
-    private val known = ConcurrentHashMap<Long, PlanningEntry>()
+    private val known = ConcurrentHashMap<Long, Task>()
 
-    fun known(id: Long): PlanningEntry? = known[id]
+    fun known(id: Long): Task? = known[id]
 
     fun forget() = known.clear()
 
     /** All the tasks of the week, whatever the number of pages. */
-    suspend fun week(monday: LocalDate): ApiResult<List<PlanningEntry>> = safeApiCall {
-        val entries = mutableListOf<PlanningEntry>()
+    suspend fun week(monday: LocalDate): ApiResult<List<Task>> = safeApiCall {
+        val entries = mutableListOf<Task>()
         var page = 1
         do {
             val result = api.entries(from = monday, to = monday.plusDays(6), page = page)
@@ -37,11 +37,11 @@ class PlanningRepository @Inject constructor(private val api: PlanningApi) {
         entries.distinctBy { it.id }.onEach(::remember)
     }
 
-    suspend fun awaitingFeedback(page: Int): ApiResult<Page<PlanningEntry>> = safeApiCall {
+    suspend fun awaitingFeedback(page: Int): ApiResult<Page<Task>> = safeApiCall {
         api.entriesAwaitingFeedback(page).also { it.data.forEach(::remember) }
     }
 
-    suspend fun entry(id: Long): ApiResult<PlanningEntry> =
+    suspend fun entry(id: Long): ApiResult<Task> =
         safeApiCall { api.entry(id).data.also(::remember) }.forgetIfGone(id)
 
     suspend fun sendFeedback(
@@ -49,14 +49,14 @@ class PlanningRepository @Inject constructor(private val api: PlanningApi) {
         date: LocalDate,
         minutes: Int,
         comment: String?,
-    ): ApiResult<Envelope<PlanningEntry>> = safeApiCall {
+    ): ApiResult<Envelope<Task>> = safeApiCall {
         api.sendFeedback(id, Feedback(date, minutes, comment)).also { remember(it.data) }
     }.forgetIfGone(id)
 
-    suspend fun options(): ApiResult<PlanningOptions> = safeApiCall { api.options().data }
+    suspend fun options(): ApiResult<TaskOptions> = safeApiCall { api.options().data }
 
     /** Creates the task when [id] is null. */
-    suspend fun save(id: Long?, entry: SaveEntry): ApiResult<Envelope<PlanningEntry>> = safeApiCall {
+    suspend fun save(id: Long?, entry: SaveEntry): ApiResult<Envelope<Task>> = safeApiCall {
         val saved = if (id == null) api.create(entry) else api.update(id, entry)
         saved.also { remember(it.data) }
     }
@@ -67,7 +67,7 @@ class PlanningRepository @Inject constructor(private val api: PlanningApi) {
         return result
     }
 
-    private fun remember(entry: PlanningEntry) {
+    private fun remember(entry: Task) {
         known[entry.id] = entry
     }
 

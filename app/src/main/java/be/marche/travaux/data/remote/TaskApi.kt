@@ -6,8 +6,8 @@ import be.marche.travaux.data.remote.dto.Feedback
 import be.marche.travaux.data.remote.dto.NamedRef
 import be.marche.travaux.data.remote.dto.Page
 import be.marche.travaux.data.remote.dto.PasswordLogin
-import be.marche.travaux.data.remote.dto.PlanningEntry
-import be.marche.travaux.data.remote.dto.PlanningOptions
+import be.marche.travaux.data.remote.dto.Task
+import be.marche.travaux.data.remote.dto.TaskOptions
 import be.marche.travaux.data.remote.dto.SaveEntry
 import be.marche.travaux.data.remote.dto.Session
 import be.marche.travaux.data.remote.dto.WorkerCode
@@ -23,7 +23,7 @@ import retrofit2.http.Query
 import java.time.LocalDate
 
 /** Documented in API.md of apptravaux-laravel. */
-interface PlanningApi {
+interface TaskApi {
     /** The workers, sorted by name, for the shared code. */
     @POST("login/workers")
     suspend fun workers(@Body body: WorkerCode): Envelope<List<NamedRef>>
@@ -40,36 +40,36 @@ interface PlanningApi {
     @POST("logout")
     suspend fun logout(): Response<Unit>
 
-    @GET("planning-entries")
+    @GET("tasks")
     suspend fun entries(
         @Query("from") from: LocalDate,
         @Query("to") to: LocalDate,
         @Query("page") page: Int,
         @Query("per_page") perPage: Int = 100,
-    ): Page<PlanningEntry>
+    ): Page<Task>
 
     /** [awaiting] must be 1: the API rejects `true`. */
-    @GET("planning-entries")
+    @GET("tasks")
     suspend fun entriesAwaitingFeedback(
         @Query("page") page: Int,
         @Query("awaiting_feedback") awaiting: Int = 1,
-    ): Page<PlanningEntry>
+    ): Page<Task>
 
-    @GET("planning-entries/{id}")
-    suspend fun entry(@Path("id") id: Long): Envelope<PlanningEntry>
+    @GET("tasks/{id}")
+    suspend fun entry(@Path("id") id: Long): Envelope<Task>
 
-    @PUT("planning-entries/{id}/feedback")
-    suspend fun sendFeedback(@Path("id") id: Long, @Body body: Feedback): Envelope<PlanningEntry>
+    @PUT("tasks/{id}/feedback")
+    suspend fun sendFeedback(@Path("id") id: Long, @Body body: Feedback): Envelope<Task>
 
-    @GET("planning-options")
-    suspend fun options(): Envelope<PlanningOptions>
+    @GET("task-options")
+    suspend fun options(): Envelope<TaskOptions>
 
-    @POST("planning-entries")
-    suspend fun create(@Body body: SaveEntry): Envelope<PlanningEntry>
+    @POST("tasks")
+    suspend fun create(@Body body: SaveEntry): Envelope<Task>
 
-    @PUT("planning-entries/{id}")
-    suspend fun update(@Path("id") id: Long, @Body body: SaveEntry): Envelope<PlanningEntry>
+    @PUT("tasks/{id}")
+    suspend fun update(@Path("id") id: Long, @Body body: SaveEntry): Envelope<Task>
 
-    @DELETE("planning-entries/{id}")
+    @DELETE("tasks/{id}")
     suspend fun delete(@Path("id") id: Long): Response<Unit>
 }

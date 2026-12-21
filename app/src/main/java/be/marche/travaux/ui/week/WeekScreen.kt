@@ -56,7 +56,7 @@ import be.marche.travaux.R
 import be.marche.travaux.core.formatDay
 import be.marche.travaux.core.formatWeek
 import be.marche.travaux.core.startOfWeek
-import be.marche.travaux.data.remote.dto.PlanningEntry
+import be.marche.travaux.data.remote.dto.Task
 import be.marche.travaux.ui.common.LoadingBox
 import be.marche.travaux.ui.common.MessageBox
 import be.marche.travaux.ui.common.Notice
@@ -198,7 +198,7 @@ fun WeekScreen(
 }
 
 /** Position of the header of [day] in the list: one header per day, then its tasks. */
-private fun Map<LocalDate, List<PlanningEntry>>.headerIndex(day: LocalDate): Int =
+private fun Map<LocalDate, List<Task>>.headerIndex(day: LocalDate): Int =
     entries.takeWhile { it.key < day }.sumOf { it.value.size + 1 }
 
 @Composable

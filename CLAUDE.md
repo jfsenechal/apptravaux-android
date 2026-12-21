@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Android client (`be.marche.travaux`, Kotlin + Jetpack Compose) for the planning of the municipal works department. Workers type the code shared by the whole team, tap their name in the list of workers, see their tasks and send feedback (real day and duration). Planners sign in with a username and password and also create, edit and delete tasks.
+Android client (`be.marche.travaux`, Kotlin + Jetpack Compose) for the tasks of the municipal works department. Workers type the code shared by the whole team, tap their name in the list of workers, see their tasks and send feedback (real day and duration). Planners sign in with a username and password and also create, edit and delete tasks.
 
-The backend is the Laravel project in `/var/www/apptravaux-laravel`. **Its `API.md` is the contract**: read it before changing anything in `data/remote/`. When it is not precise enough, the controllers, form requests and policies are in `app/Http/*/Api/` and `app/Policies/PlanningEntryPolicy.php` there.
+The backend is the Laravel project in `/var/www/apptravaux-laravel`. **Its `API.md` is the contract**: read it before changing anything in `data/remote/`. When it is not precise enough, the controllers, form requests and policies are in `app/Http/*/Api/` and `app/Policies/TaskPolicy.php` there.
 
 ## Commands
 
@@ -16,8 +16,8 @@ The backend is the Laravel project in `/var/www/apptravaux-laravel`. **Its `API.
 ./gradlew assembleDebug
 ./gradlew installDebug
 ./gradlew testDebugUnitTest
-./gradlew testDebugUnitTest --tests "be.marche.travaux.data.PlanningApiTest"
-./gradlew testDebugUnitTest --tests "be.marche.travaux.data.PlanningApiTest.loginFailures"
+./gradlew testDebugUnitTest --tests "be.marche.travaux.data.TaskApiTest"
+./gradlew testDebugUnitTest --tests "be.marche.travaux.data.TaskApiTest.loginFailures"
 ./gradlew lintDebug
 ./gradlew assembleRelease      # minified by R8, unsigned
 ```
@@ -47,7 +47,7 @@ Single activity, Hilt, Retrofit with kotlinx.serialization. The layering follows
 
 **Worker login.** `AuthRepository` keeps the team code in memory only (never on disk, as API.md asks) once the server accepted it. "Changer d'ouvrier" in the Compte tab calls `switchWorker()`, which revokes the token but keeps the code, so the login screen opens directly on the names. "Se déconnecter" forgets it. If Android stopped the app, the code must be typed again. The personal PIN (`POST /login/pin`) is kept aside on the server and not used by the app.
 
-**Refreshing.** There is no event bus. `MainScreen` and `TaskScreen` reload in `LifecycleResumeEffect`, which is how lists get up to date after coming back from a feedback or a form. `PlanningRepository.known(id)` shows a task already received while it is read again. `FeedbackViewModel` and `TaskFormViewModel` always read the task first, because someone else may have changed it.
+**Refreshing.** There is no event bus. `MainScreen` and `TaskScreen` reload in `LifecycleResumeEffect`, which is how lists get up to date after coming back from a feedback or a form. `TaskRepository.known(id)` shows a task already received while it is read again. `FeedbackViewModel` and `TaskFormViewModel` always read the task first, because someone else may have changed it.
 
 **Navigation.** Typed routes are in `TravauxApp.kt`. The three tabs are state inside `MainScreen`, not destinations, and their view models are created there so that the badge of the "À compléter" tab is always up to date.
 
@@ -55,7 +55,7 @@ Single activity, Hilt, Retrofit with kotlinx.serialization. The layering follows
 
 - **View models of screens with text fields expose `var uiState by mutableStateOf(...)`, not a `StateFlow`.** With a flow, the value comes back to the field too late and fast typing is scrambled. The read-only screens (week, report, task) use `StateFlow`.
 - `SaveEntry` must not have default values: an update replaces the whole task, and kotlinx.serialization omits fields equal to their default, which would clear them on the server.
-- Show or hide actions from `entry.can` and `account.canManagePlanning`; do not repeat the server's rules.
+- Show or hide actions from `entry.can` and `account.canManageTasks`; do not repeat the server's rules.
 - Do not add HTTP logging: requests carry the team code, the password and the token.
 - The interface is only in French, in `res/values/strings.xml` (no `values-fr`). Dates are formatted with `Locale.FRENCH` in `core/Formats.kt`.
 - Colors: pink (`primary`) as in the admin panel, amber (`tertiary`) for feedback that is expected or needs attention, green (`LocalDoneColors`) for feedback already sent. Dynamic color is deliberately not used.

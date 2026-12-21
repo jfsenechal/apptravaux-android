@@ -40,14 +40,14 @@ import be.marche.travaux.core.formatDuration
 import be.marche.travaux.data.remote.dto.NamedRef
 import be.marche.travaux.data.remote.dto.Period
 import be.marche.travaux.data.remote.dto.Permissions
-import be.marche.travaux.data.remote.dto.PlanningEntry
+import be.marche.travaux.data.remote.dto.Task
 import be.marche.travaux.ui.theme.AppTravauxTheme
 import be.marche.travaux.ui.theme.LocalDoneColors
 import java.time.LocalDate
 
 @Composable
 fun TaskCard(
-    entry: PlanningEntry,
+    entry: Task,
     today: LocalDate,
     onOpen: () -> Unit,
     onFeedback: () -> Unit,
@@ -189,7 +189,7 @@ private fun Detail(icon: ImageVector, text: String) {
 private fun TaskCardPreview() {
     AppTravauxTheme {
         TaskCard(
-            entry = PlanningEntry(
+            entry = Task(
                 id = 1,
                 date = LocalDate.of(2026, 4, 15),
                 period = Period.MORNING,

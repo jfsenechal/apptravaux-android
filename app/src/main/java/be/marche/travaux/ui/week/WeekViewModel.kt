@@ -6,8 +6,8 @@ import androidx.lifecycle.viewModelScope
 import be.marche.travaux.core.ApiFailure
 import be.marche.travaux.core.ApiResult
 import be.marche.travaux.core.startOfWeek
-import be.marche.travaux.data.remote.dto.PlanningEntry
-import be.marche.travaux.data.repository.PlanningRepository
+import be.marche.travaux.data.remote.dto.Task
+import be.marche.travaux.data.repository.TaskRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,19 +22,19 @@ data class WeekUiState(
     val monday: LocalDate,
     val today: LocalDate,
     /** Null until the week has been read once. */
-    val entries: List<PlanningEntry>? = null,
+    val entries: List<Task>? = null,
     val isRefreshing: Boolean = false,
     val failure: ApiFailure? = null,
 )
 
 @HiltViewModel
 class WeekViewModel @Inject constructor(
-    private val planning: PlanningRepository,
+    private val tasks: TaskRepository,
     private val savedState: SavedStateHandle,
 ) : ViewModel() {
 
     /** Weeks already read, shown at once when coming back to them. */
-    private val weeks = mutableMapOf<LocalDate, List<PlanningEntry>>()
+    private val weeks = mutableMapOf<LocalDate, List<Task>>()
     private var loading: Job? = null
 
     private val _uiState = MutableStateFlow(
@@ -65,7 +65,7 @@ class WeekViewModel @Inject constructor(
         loading?.cancel()
         _uiState.update { it.copy(isRefreshing = true) }
         loading = viewModelScope.launch {
-            val result = planning.week(monday)
+            val result = tasks.week(monday)
             if (result is ApiResult.Success) weeks[monday] = result.data
             _uiState.update {
                 it.copy(

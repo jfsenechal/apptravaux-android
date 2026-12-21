@@ -11,11 +11,11 @@ import be.marche.travaux.core.ApiFailure
 import be.marche.travaux.core.ApiResult
 import be.marche.travaux.data.remote.dto.NamedRef
 import be.marche.travaux.data.remote.dto.Period
-import be.marche.travaux.data.remote.dto.PlanningEntry
-import be.marche.travaux.data.remote.dto.PlanningOptions
+import be.marche.travaux.data.remote.dto.Task
+import be.marche.travaux.data.remote.dto.TaskOptions
 import be.marche.travaux.data.remote.dto.SaveEntry
 import be.marche.travaux.data.remote.dto.TeamOption
-import be.marche.travaux.data.repository.PlanningRepository
+import be.marche.travaux.data.repository.TaskRepository
 import be.marche.travaux.ui.navigation.TaskFormRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
@@ -52,7 +52,7 @@ data class TaskFormUiState(
     /** Draft as it was when the form opened. */
     val initial: TaskDraft = draft,
     /** Null until the form is ready. */
-    val options: PlanningOptions? = null,
+    val options: TaskOptions? = null,
     val isSaving: Boolean = false,
     val showErrors: Boolean = false,
     val failure: ApiFailure? = null,
@@ -64,7 +64,7 @@ data class TaskFormUiState(
 
 @HiltViewModel
 class TaskFormViewModel @Inject constructor(
-    private val planning: PlanningRepository,
+    private val tasks: TaskRepository,
     savedState: SavedStateHandle,
 ) : ViewModel() {
 
@@ -91,12 +91,12 @@ class TaskFormViewModel @Inject constructor(
         update { it.copy(failure = null) }
         viewModelScope.launch {
             val entry = route.id?.let { id ->
-                when (val result = planning.entry(id)) {
+                when (val result = tasks.entry(id)) {
                     is ApiResult.Success -> result.data
                     is ApiResult.Failure -> return@launch fail(result.error)
                 }
             }
-            when (val result = planning.options()) {
+            when (val result = tasks.options()) {
                 is ApiResult.Failure -> fail(result.error)
                 is ApiResult.Success -> update {
                     val draft = entry?.toDraft() ?: it.draft
@@ -128,7 +128,7 @@ class TaskFormViewModel @Inject constructor(
         }
         update { it.copy(isSaving = true, failure = null) }
         viewModelScope.launch {
-            when (val result = planning.save(route.id, request)) {
+            when (val result = tasks.save(route.id, request)) {
                 is ApiResult.Success ->
                     update { it.copy(isSaving = false, isSaved = true, warnings = result.data.warnings) }
 
@@ -139,7 +139,7 @@ class TaskFormViewModel @Inject constructor(
 
     private fun fail(failure: ApiFailure) = update { it.copy(isSaving = false, failure = failure) }
 
-    private fun PlanningEntry.toDraft() = TaskDraft(
+    private fun Task.toDraft() = TaskDraft(
         date = date,
         period = period,
         isEligible = isEligible,
@@ -150,7 +150,7 @@ class TaskFormViewModel @Inject constructor(
     )
 
     /** Keeps the workers of the task in the choices, whatever the server offers. */
-    private fun PlanningOptions.including(entry: PlanningEntry?): PlanningOptions {
+    private fun TaskOptions.including(entry: Task?): TaskOptions {
         val missing: List<NamedRef> = entry?.employees.orEmpty().filter { worker -> employees.none { it.id == worker.id } }
         return if (missing.isEmpty()) this else copy(employees = missing + employees)
     }
