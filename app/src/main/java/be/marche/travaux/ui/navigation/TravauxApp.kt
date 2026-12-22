@@ -94,6 +94,7 @@ private fun SignedInNavigation(account: Account) {
         }
         composable<InterventionRoute> {
             InterventionScreen(
+                canAdd = account.canCreateInterventions,
                 onBack = dropUnlessResumed { navController.popBackStack() },
                 onEdit = { navController.navigate(InterventionFormRoute(id = it)) { launchSingleTop = true } },
                 onDeleted = { navController.popBackStack(MainRoute, inclusive = false) },

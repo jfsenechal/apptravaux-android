@@ -8,12 +8,20 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import java.time.LocalDate
+import java.time.OffsetDateTime
 
 /** Dates travel as `YYYY-MM-DD`. */
 object LocalDateSerializer : KSerializer<LocalDate> {
     override val descriptor = PrimitiveSerialDescriptor("LocalDate", PrimitiveKind.STRING)
     override fun serialize(encoder: Encoder, value: LocalDate) = encoder.encodeString(value.toString())
     override fun deserialize(decoder: Decoder): LocalDate = LocalDate.parse(decoder.decodeString())
+}
+
+/** Timestamps travel as ISO 8601 with an offset: `2026-03-10T10:30:00+01:00`. */
+object OffsetDateTimeSerializer : KSerializer<OffsetDateTime> {
+    override val descriptor = PrimitiveSerialDescriptor("OffsetDateTime", PrimitiveKind.STRING)
+    override fun serialize(encoder: Encoder, value: OffsetDateTime) = encoder.encodeString(value.toString())
+    override fun deserialize(decoder: Decoder): OffsetDateTime = OffsetDateTime.parse(decoder.decodeString())
 }
 
 /** The code shared by all the workers. */
@@ -247,6 +255,55 @@ data class SaveIntervention(
     @SerialName("labour_cost") val labourCost: String?,
     @SerialName("material_cost") val materialCost: String?,
 )
+
+/** A note of the "Suivis" tab of an intervention. */
+@Serializable
+data class FollowUp(
+    val id: Long,
+    val content: String,
+    val author: NamedRef? = null,
+    @Serializable(OffsetDateTimeSerializer::class) @SerialName("created_at") val createdAt: OffsetDateTime? = null,
+    @Serializable(OffsetDateTimeSerializer::class) @SerialName("updated_at") val updatedAt: OffsetDateTime? = null,
+    @SerialName("can_update") val canUpdate: Boolean = false,
+    @SerialName("can_delete") val canDelete: Boolean = false,
+)
+
+@Serializable
+data class SaveFollowUp(val content: String)
+
+/**
+ * A file of the "Pièces jointes" tab. Its `file_url` is ignored: it is built from the server's APP_URL,
+ * which the phone may not reach. [size] is in bytes.
+ */
+@Serializable
+data class InterventionDocument(
+    val id: Long,
+    @SerialName("original_name") val originalName: String,
+    @SerialName("mime_type") val mimeType: String,
+    val size: Long,
+    @SerialName("is_image") val isImage: Boolean = false,
+    @SerialName("is_pdf") val isPdf: Boolean = false,
+    val uploader: NamedRef? = null,
+    @Serializable(OffsetDateTimeSerializer::class) @SerialName("created_at") val createdAt: OffsetDateTime? = null,
+    @SerialName("can_delete") val canDelete: Boolean = false,
+) {
+    companion object {
+        /** `Document::MAX_KILOBYTES` on the server. */
+        const val MAX_BYTES = 7168L * 1024
+
+        /** `Document::ACCEPTED_TYPES` on the server, which reads the type from the content. */
+        val ACCEPTED_TYPES = listOf(
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "application/msword",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "application/vnd.ms-excel",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+    }
+}
 
 @Serializable
 data class Envelope<T>(val data: T, val warnings: List<String> = emptyList())

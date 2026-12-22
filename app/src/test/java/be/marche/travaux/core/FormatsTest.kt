@@ -3,6 +3,9 @@ package be.marche.travaux.core
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 class FormatsTest {
     @Test
@@ -28,5 +31,18 @@ class FormatsTest {
     @Test
     fun searchIgnoresCaseAndAccents() {
         assertEquals("depot eglise", "Dépôt ÉGLISE".searchKey())
+    }
+
+    @Test
+    fun dateTimesAreShownAtTheLocalTime() {
+        val utc = OffsetDateTime.of(2026, 7, 10, 8, 30, 0, 0, ZoneOffset.UTC)
+        assertEquals("10 juillet 2026 à 10:30", utc.formatDateTime(ZoneId.of("Europe/Brussels")))
+    }
+
+    @Test
+    fun fileSizes() {
+        assertEquals("820 o", formatFileSize(820))
+        assertEquals("471 Ko", formatFileSize(482113))
+        assertEquals("7,0 Mo", formatFileSize(7168L * 1024))
     }
 }

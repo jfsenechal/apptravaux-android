@@ -3,6 +3,8 @@ package be.marche.travaux.core
 import java.text.Normalizer
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.OffsetDateTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
@@ -12,6 +14,7 @@ private val dayFormat = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRENCH
 private val dayWithYearFormat = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.FRENCH)
 private val dayMonthFormat = DateTimeFormatter.ofPattern("d MMMM", Locale.FRENCH)
 private val dayMonthYearFormat = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.FRENCH)
+private val dateTimeFormat = DateTimeFormatter.ofPattern("d MMMM yyyy 'à' HH:mm", Locale.FRENCH)
 
 /** "mercredi 15 avril" */
 fun LocalDate.formatDay(): String = format(dayFormat)
@@ -44,6 +47,17 @@ fun formatDuration(minutes: Int): String {
         rest == 0 -> "$hours h"
         else -> "$hours h ${rest.toString().padStart(2, '0')}"
     }
+}
+
+/** "10 mars 2026 à 10:30", at the time of [zone]. */
+fun OffsetDateTime.formatDateTime(zone: ZoneId = ZoneId.systemDefault()): String =
+    atZoneSameInstant(zone).format(dateTimeFormat)
+
+/** "820 o", "471 Ko" or "1,2 Mo", in units of 1024 as the server counts its 7 MB. */
+fun formatFileSize(bytes: Long): String = when {
+    bytes < 1024 -> "$bytes o"
+    bytes < 1024 * 1024 -> "${(bytes + 512) / 1024} Ko"
+    else -> String.format(Locale.FRENCH, "%.1f Mo", bytes / (1024.0 * 1024.0))
 }
 
 private val diacritics = Regex("\\p{Mn}+")

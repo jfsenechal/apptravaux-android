@@ -3,7 +3,9 @@ package be.marche.travaux.data.remote
 import be.marche.travaux.data.remote.dto.Account
 import be.marche.travaux.data.remote.dto.Envelope
 import be.marche.travaux.data.remote.dto.Feedback
+import be.marche.travaux.data.remote.dto.FollowUp
 import be.marche.travaux.data.remote.dto.Intervention
+import be.marche.travaux.data.remote.dto.InterventionDocument
 import be.marche.travaux.data.remote.dto.InterventionOptions
 import be.marche.travaux.data.remote.dto.NamedRef
 import be.marche.travaux.data.remote.dto.Page
@@ -11,19 +13,25 @@ import be.marche.travaux.data.remote.dto.PasswordLogin
 import be.marche.travaux.data.remote.dto.Task
 import be.marche.travaux.data.remote.dto.TaskOptions
 import be.marche.travaux.data.remote.dto.SaveEntry
+import be.marche.travaux.data.remote.dto.SaveFollowUp
 import be.marche.travaux.data.remote.dto.SaveIntervention
 import be.marche.travaux.data.remote.dto.Session
 import be.marche.travaux.data.remote.dto.WorkerCode
 import be.marche.travaux.data.remote.dto.WorkerLogin
+import okhttp3.MultipartBody
+import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.PUT
+import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 import retrofit2.http.QueryMap
+import retrofit2.http.Streaming
 import java.time.LocalDate
 
 /** Documented in API.md of apptravaux-laravel. */
@@ -103,4 +111,41 @@ interface TaskApi {
 
     @DELETE("interventions/{id}")
     suspend fun deleteIntervention(@Path("id") id: Long): Response<Unit>
+
+    /** Newest first, not paginated. */
+    @GET("interventions/{id}/follow-ups")
+    suspend fun followUps(@Path("id") interventionId: Long): Envelope<List<FollowUp>>
+
+    @POST("interventions/{id}/follow-ups")
+    suspend fun createFollowUp(@Path("id") interventionId: Long, @Body body: SaveFollowUp): Envelope<FollowUp>
+
+    @PUT("interventions/{id}/follow-ups/{followUpId}")
+    suspend fun updateFollowUp(
+        @Path("id") interventionId: Long,
+        @Path("followUpId") followUpId: Long,
+        @Body body: SaveFollowUp,
+    ): Envelope<FollowUp>
+
+    @DELETE("interventions/{id}/follow-ups/{followUpId}")
+    suspend fun deleteFollowUp(@Path("id") interventionId: Long, @Path("followUpId") followUpId: Long): Response<Unit>
+
+    /** Newest first, not paginated. */
+    @GET("interventions/{id}/documents")
+    suspend fun documents(@Path("id") interventionId: Long): Envelope<List<InterventionDocument>>
+
+    /** [file] is the multipart field named `file`. */
+    @Multipart
+    @POST("interventions/{id}/documents")
+    suspend fun uploadDocument(
+        @Path("id") interventionId: Long,
+        @Part file: MultipartBody.Part,
+    ): Envelope<InterventionDocument>
+
+    /** The file itself, with the token like every other call. */
+    @Streaming
+    @GET("interventions/{id}/documents/{documentId}/file")
+    suspend fun documentFile(@Path("id") interventionId: Long, @Path("documentId") documentId: Long): ResponseBody
+
+    @DELETE("interventions/{id}/documents/{documentId}")
+    suspend fun deleteDocument(@Path("id") interventionId: Long, @Path("documentId") documentId: Long): Response<Unit>
 }
