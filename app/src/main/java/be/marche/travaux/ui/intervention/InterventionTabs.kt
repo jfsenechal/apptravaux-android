@@ -1,5 +1,13 @@
 package be.marche.travaux.ui.intervention
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.speech.RecognizerIntent
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +32,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material3.AlertDialog
@@ -40,8 +49,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -176,6 +187,18 @@ fun FollowUpEditorDialog(
     onSave: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val canDictate = remember { canDictate(context.packageManager) }
+    val noDictation = stringResource(R.string.follow_up_dictate_unavailable)
+    val prompt = stringResource(R.string.follow_up_dictate_prompt)
+    // The latest text, for the result that comes back after the system's voice screen.
+    val currentContent = androidx.compose.runtime.rememberUpdatedState(editor.content)
+    val dictate = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        if (result.resultCode == Activity.RESULT_OK && !spoken.isNullOrBlank()) {
+            onContentChange(appendDictation(currentContent.value, spoken))
+        }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -196,6 +219,22 @@ fun FollowUpEditorDialog(
                                 "${editor.content.length} / ${FollowUpRepository.MAX_LENGTH}"
                             },
                         )
+                    },
+                    trailingIcon = if (canDictate) {
+                        {
+                            IconButton(
+                                onClick = {
+                                    try {
+                                        dictate.launch(dictationIntent(prompt))
+                                    } catch (_: ActivityNotFoundException) {
+                                        Toast.makeText(context, noDictation, Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                                enabled = !editor.isSaving,
+                            ) { Icon(Icons.Outlined.Mic, stringResource(R.string.follow_up_dictate)) }
+                        }
+                    } else {
+                        null
                     },
                     minLines = 4,
                     maxLines = 10,
@@ -220,6 +259,24 @@ fun FollowUpEditorDialog(
             TextButton(onClick = onDismiss, enabled = !editor.isSaving) { Text(stringResource(R.string.action_cancel)) }
         },
     )
+}
+
+/** The system's voice screen, in French: the app needs no microphone permission. */
+private fun dictationIntent(prompt: String): Intent =
+    Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fr-BE")
+        .putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
+
+/** Visible thanks to the `<queries>` of the manifest. */
+private fun canDictate(packages: PackageManager): Boolean =
+    packages.queryIntentActivities(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH), 0).isNotEmpty()
+
+/** What was said goes after the text already typed, as a new sentence. */
+internal fun appendDictation(content: String, spoken: String): String {
+    val said = spoken.trim().replaceFirstChar { it.titlecase(java.util.Locale.FRENCH) }
+    val before = content.trimEnd()
+    return if (before.isEmpty()) said else "$before $said"
 }
 
 @Composable
