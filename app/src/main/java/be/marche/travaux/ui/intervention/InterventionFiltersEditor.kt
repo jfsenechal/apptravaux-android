@@ -41,6 +41,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -55,6 +56,7 @@ import be.marche.travaux.data.repository.PostponedFilter
 import be.marche.travaux.data.repository.Ternary
 import be.marche.travaux.ui.common.Choice
 import be.marche.travaux.ui.common.DateField
+import be.marche.travaux.ui.common.FieldError
 import be.marche.travaux.ui.common.LoadingBox
 import be.marche.travaux.ui.common.MessageBox
 import be.marche.travaux.ui.common.SubmitButton
@@ -152,6 +154,7 @@ private fun FilterFields(
 ) {
     var picking by rememberSaveable { mutableStateOf<Picking?>(null) }
     val all = stringResource(R.string.interventions_all)
+    val focusManager = LocalFocusManager.current
 
     Column(
         Modifier
@@ -270,6 +273,7 @@ private fun FilterFields(
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
                 .toggleable(draft.awaitingValidation, role = Role.Switch) {
+                    focusManager.clearFocus()
                     onChange(draft.copy(awaitingValidation = it))
                 },
             verticalAlignment = Alignment.CenterVertically,
@@ -316,7 +320,7 @@ private fun FilterFields(
 private const val MAX_KEYWORD = 255
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
+internal fun Section(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium)
         content()
@@ -325,12 +329,17 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun <T> Chips(choices: List<Pair<T, String>>, isSelected: (T) -> Boolean, onClick: (T) -> Unit) {
+internal fun <T> Chips(choices: List<Pair<T, String>>, isSelected: (T) -> Boolean, onClick: (T) -> Unit) {
+    // Choosing ends the typing in a text field: the keyboard would hide the rest of the form.
+    val focusManager = LocalFocusManager.current
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         choices.forEach { (value, label) ->
             FilterChip(
                 selected = isSelected(value),
-                onClick = { onClick(value) },
+                onClick = {
+                    focusManager.clearFocus()
+                    onClick(value)
+                },
                 label = { Text(label) },
                 modifier = Modifier.heightIn(min = 48.dp),
             )
@@ -352,27 +361,39 @@ private fun TernaryChoice(selected: Ternary, onSelect: (Ternary) -> Unit) {
 }
 
 @Composable
-private fun PickerField(label: String, options: List<NamedRef>, selected: Long?, onClick: () -> Unit) {
+internal fun PickerField(
+    label: String,
+    options: List<NamedRef>,
+    selected: Long?,
+    noneLabel: String = stringResource(R.string.interventions_all),
+    error: String? = null,
+    onClick: () -> Unit,
+) {
+    val focusManager = LocalFocusManager.current
     Section(label) {
         OutlinedButton(
-            onClick = onClick,
+            onClick = {
+                focusManager.clearFocus()
+                onClick()
+            },
             shape = MaterialTheme.shapes.medium,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp),
         ) {
             Text(
-                options.firstOrNull { it.id == selected }?.name ?: stringResource(R.string.interventions_all),
+                options.firstOrNull { it.id == selected }?.name ?: noneLabel,
                 style = MaterialTheme.typography.titleMedium,
                 color = if (selected == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+        if (error != null) FieldError(error)
     }
 }
 
 @Composable
-private fun ClearableDate(date: LocalDate?, placeholder: String, onChange: (LocalDate?) -> Unit) {
+internal fun ClearableDate(date: LocalDate?, placeholder: String, onChange: (LocalDate?) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         DateField(date, onDateChange = onChange, placeholder = placeholder, modifier = Modifier.weight(1f))
         if (date != null) {

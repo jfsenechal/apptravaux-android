@@ -45,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -238,8 +239,15 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 private fun TeamField(teams: List<TeamOption>, selected: Long?, onSelect: (TeamOption?) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     val none = stringResource(R.string.form_team_none)
+    val focusManager = LocalFocusManager.current
 
-    ExposedDropdownMenuBox(expanded, onExpandedChange = { expanded = it }) {
+    ExposedDropdownMenuBox(
+        expanded,
+        onExpandedChange = {
+            focusManager.clearFocus()
+            expanded = it
+        },
+    ) {
         OutlinedTextField(
             value = teams.find { it.id == selected }?.name ?: none,
             onValueChange = {},
@@ -297,8 +305,12 @@ private fun LocationsField(suggestions: List<String>, selected: List<String>, on
 
 @Composable
 private fun PickButton(text: String, onClick: () -> Unit) {
+    val focusManager = LocalFocusManager.current
     OutlinedButton(
-        onClick,
+        {
+            focusManager.clearFocus()
+            onClick()
+        },
         Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp),
@@ -311,12 +323,16 @@ private fun PickButton(text: String, onClick: () -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun <T> RemovableChips(items: List<T>, label: (T) -> String, onRemove: (T) -> Unit) {
+    val focusManager = LocalFocusManager.current
     if (items.isEmpty()) return
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items.forEach { item ->
             InputChip(
                 selected = true,
-                onClick = { onRemove(item) },
+                onClick = {
+                    focusManager.clearFocus()
+                    onRemove(item)
+                },
                 label = { Text(label(item)) },
                 trailingIcon = {
                     Icon(

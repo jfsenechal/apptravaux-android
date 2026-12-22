@@ -32,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import be.marche.travaux.R
@@ -76,11 +77,16 @@ fun FieldError(text: String) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun <T> Choice(choices: List<Pair<T, String>>, selected: T?, onSelect: (T) -> Unit) {
+    // Choosing ends the typing in a text field: the keyboard would hide the rest of the form.
+    val focusManager = LocalFocusManager.current
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         choices.forEachIndexed { index, (value, label) ->
             SegmentedButton(
                 selected = value == selected,
-                onClick = { onSelect(value) },
+                onClick = {
+                    focusManager.clearFocus()
+                    onSelect(value)
+                },
                 shape = SegmentedButtonDefaults.itemShape(index, choices.size),
                 icon = {},
                 modifier = Modifier.heightIn(min = 48.dp),
@@ -100,9 +106,13 @@ fun DateField(
     latest: LocalDate? = null,
 ) {
     var picking by rememberSaveable { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
 
     OutlinedButton(
-        onClick = { picking = true },
+        onClick = {
+            focusManager.clearFocus()
+            picking = true
+        },
         shape = MaterialTheme.shapes.medium,
         modifier = modifier
             .fillMaxWidth()

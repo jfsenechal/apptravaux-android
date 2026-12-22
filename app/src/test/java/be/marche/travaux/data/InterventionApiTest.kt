@@ -7,6 +7,7 @@ import be.marche.travaux.data.remote.TokenSource
 import be.marche.travaux.data.remote.dto.Account
 import be.marche.travaux.data.remote.dto.InterventionOptions
 import be.marche.travaux.data.remote.dto.NamedRef
+import be.marche.travaux.data.remote.dto.StatusOption
 import be.marche.travaux.data.remote.dto.WorkflowStateOption
 import be.marche.travaux.data.repository.InterventionFilters
 import be.marche.travaux.data.repository.InterventionRepository
@@ -15,7 +16,14 @@ import be.marche.travaux.data.repository.PostponedFilter
 import be.marche.travaux.data.repository.Ternary
 import be.marche.travaux.di.NetworkModule
 import be.marche.travaux.di.createTaskApi
+import be.marche.travaux.ui.intervention.InterventionDraft
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -150,19 +158,179 @@ class InterventionApiTest {
         assertFalse(reader.canSeeTasks)
     }
 
+    @Test
+    fun accountTellsWhoCanCreate() {
+        val json = NetworkModule.provideJson()
+        val contributor = json.decodeFromString<Account>(
+            """{"type":"user","id":3,"name":"C","can_manage_tasks":false,"can_view_interventions":true,"can_create_interventions":true}""",
+        )
+        assertTrue(contributor.canCreateInterventions)
+        val reader = json.decodeFromString<Account>(
+            """{"type":"user","id":2,"name":"B","can_manage_tasks":false,"can_view_interventions":true}""",
+        )
+        assertFalse(reader.canCreateInterventions)
+    }
+
+    @Test
+    fun optionsGiveThePanelDefaults() = runBlocking {
+        answer(
+            200,
+            """{"data":{"statuses":[{"id":1,"name":"Nouveau","is_initial":true},{"id":2,"name":"En cours","is_initial":false}],
+            "priorities":[{"id":2,"name":"Normal","level":2}],"workflow_states":[],"domains":[],
+            "categories":[{"id":1,"name":"Intervention"}],"buildings":[],"services":[{"id":3,"name":"Voirie"}],"creators":[],
+            "defaults":{"category_id":1,"priority_id":2,"status_id":1}}}""",
+        )
+
+        val options = (interventions.options() as ApiResult.Success).data
+        val draft = InterventionDraft.new(options)
+
+        assertTrue(options.statuses.first().isInitial)
+        assertEquals("Voirie", options.services.single().name)
+        assertEquals(Triple(1L, 2L, 1L), Triple(draft.categoryId, draft.priorityId, draft.statusId))
+        assertEquals(LocalDate.now(), draft.introducedOn)
+    }
+
+    @Test
+    fun statusChoicesFollowTheRole() {
+        val statuses = listOf(StatusOption(1, "Nouveau", isInitial = true), StatusOption(2, "En cours"), StatusOption(4, "Clôturé"))
+        val author = InterventionOptions(
+            statuses = statuses, priorities = emptyList(), workflowStates = emptyList(), domains = emptyList(),
+            categories = emptyList(), buildings = emptyList(), creators = emptyList(), canPickAnyStatus = false,
+        )
+
+        assertEquals(listOf(1L), author.statusesFor(null).map { it.id })
+        assertEquals(listOf(1L, 4L), author.statusesFor(4).map { it.id })
+        assertEquals(listOf(1L, 2L, 4L), author.copy(canPickAnyStatus = true).statusesFor(null).map { it.id })
+        // Before the flag existed: every status, the server decides.
+        val old = NetworkModule.provideJson().decodeFromString<InterventionOptions>(
+            """{"statuses":[],"priorities":[],"workflow_states":[],"domains":[],"categories":[],"buildings":[],"creators":[]}""",
+        )
+        assertTrue(old.canPickAnyStatus)
+    }
+
+    /** PUT replaces the intervention: every field must go, even null or false. */
+    @Test
+    fun createSendsEveryField() = runBlocking {
+        answer(201, """{"data":${intervention(40)}}""")
+        val draft = InterventionDraft(
+            title = "  Fuite au toit de la salle ",
+            description = "De l'eau coule.",
+            categoryId = 1,
+            priorityId = 2,
+            statusId = 1,
+            buildingId = 5,
+            introducedOn = LocalDate.of(2026, 3, 10),
+            assignment = "   ",
+            needsVisit = true,
+            materialCost = "45,5",
+        )
+
+        val result = interventions.save(null, draft.toRequest()!!)
+
+        assertEquals(40L, (result as ApiResult.Success).data.id)
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/api/v1/interventions", request.path)
+        val body = Json.parseToJsonElement(request.body.readUtf8()).jsonObject
+        assertEquals(SAVE_FIELDS, body.keys)
+        assertEquals("Fuite au toit de la salle", body.text("title"))
+        assertEquals(JsonNull, body["assignment"])
+        assertEquals(JsonNull, body["domain_id"])
+        assertEquals("2026-03-10", body.text("introduced_on"))
+        assertEquals("45.5", body.text("material_cost"))
+        assertEquals(JsonNull, body["labour_cost"])
+        assertTrue(body["needs_visit"]!!.jsonPrimitive.boolean)
+        assertFalse(body["is_transmitted"]!!.jsonPrimitive.boolean)
+        assertEquals(40L, interventions.known(40)?.id)
+    }
+
+    @Test
+    fun editingKeepsWhatTheServerSent() = runBlocking {
+        answer(200, """{"data":${intervention(12)}}""")
+        val intervention = (interventions.intervention(12) as ApiResult.Success).data
+        server.takeRequest()
+        answer(200, """{"data":${intervention(12)}}""")
+
+        val draft = InterventionDraft.of(intervention)
+        assertEquals("45,00", draft.materialCost)
+        assertEquals("", draft.labourCost)
+        interventions.save(12, draft.toRequest()!!)
+
+        val request = server.takeRequest()
+        assertEquals("PUT", request.method)
+        assertEquals("/api/v1/interventions/12", request.path)
+        val body = Json.parseToJsonElement(request.body.readUtf8()).jsonObject
+        assertEquals("45.00", body.text("material_cost"))
+        assertEquals("Équipe toiture", body.text("assignment"))
+        assertEquals(3L, body["status_id"]!!.jsonPrimitive.content.toLong())
+    }
+
+    @Test
+    fun draftChecksWhatTheServerWouldRefuse() {
+        val valid = InterventionDraft(title = "Fuite", description = "x", categoryId = 1, priorityId = 2, statusId = 1)
+        assertTrue(valid.toRequest() != null)
+        assertNull(valid.copy(title = "Toit").toRequest())
+        assertNull(valid.copy(description = "  ").toRequest())
+        assertNull(valid.copy(statusId = null).toRequest())
+        listOf("12,345", "-3", "abc", "12345678", "1.2.3").forEach { cost ->
+            assertNull(cost, valid.copy(labourCost = cost).toRequest())
+        }
+        listOf("", "0", "9999999,99", "12.5").forEach { cost ->
+            assertTrue(cost, valid.copy(labourCost = cost).toRequest() != null)
+        }
+    }
+
+    @Test
+    fun deleteForgetsTheIntervention() = runBlocking {
+        answer(200, """{"data":${intervention(12)}}""")
+        interventions.intervention(12)
+        server.takeRequest()
+        server.enqueue(MockResponse().setResponseCode(204))
+
+        assertEquals(ApiResult.Success(Unit), interventions.delete(12))
+
+        val request = server.takeRequest()
+        assertEquals("DELETE", request.method)
+        assertEquals("/api/v1/interventions/12", request.path)
+        assertNull(interventions.known(12))
+    }
+
+    @Test
+    fun refusedStatusIsReportedByItsKey() = runBlocking {
+        answer(422, """{"message":"...","errors":{"status_id":["Vous ne pouvez choisir que l'état initial."]}}""")
+        val draft = InterventionDraft(title = "Fuite", description = "x", categoryId = 1, priorityId = 2, statusId = 4)
+
+        val failure = (interventions.save(12, draft.toRequest()!!) as ApiResult.Failure).error
+
+        assertTrue((failure as ApiFailure.Invalid).has("status_id"))
+    }
+
+    private fun JsonObject.text(key: String) = this[key]!!.jsonPrimitive.content
+
     private fun answer(code: Int, body: String) =
         server.enqueue(MockResponse().setResponseCode(code).setHeader("Content-Type", "application/json").setBody(body))
 
     private fun page(vararg items: String) =
         """{"data":[${items.joinToString()}],"links":{},"meta":{"current_page":1,"last_page":1,"per_page":50,"total":${items.size}}}"""
 
-    /** The example of API.md. */
+    /** The example of API.md, with an assignment. */
     private fun intervention(id: Int) = """
-        {"id":$id,"title":"Fuite au toit","description":"...","assignment":null,"solution":null,
-        "priority":{"id":3,"name":"Urgent","level":3},"status":{"id":1,"name":"En cours"},
+        {"id":$id,"title":"Fuite au toit","description":"...","assignment":"Équipe toiture","solution":null,
+        "priority":{"id":3,"name":"Urgent","level":3},"status":{"id":3,"name":"En cours"},
         "workflow_state":"published","workflow_state_label":"Validé","domain":null,
         "category":{"id":1,"name":"Travaux"},"building":{"id":5,"name":"Hôtel de ville"},"service":null,
-        "creator":{"id":4,"name":"Marie Dupuis"},"introduced_on":"2026-03-10","execution_on":null,"solved_on":null,
-        "is_transmitted":false,"is_assigned_to_private":false,"needs_visit":false,"is_archived":false}
+        "creator":{"id":4,"name":"Marie Dupuis"},"introduced_on":"2026-03-10","reminder_on":null,"execution_on":null,
+        "submitted_on":null,"solved_on":null,"labour_cost":null,"material_cost":"45.00",
+        "is_transmitted":false,"is_assigned_to_private":false,"needs_visit":false,"is_archived":false,
+        "can_update":true,"can_delete":true}
     """.trimIndent()
+
+    private companion object {
+        /** The fields of POST and PUT /interventions in API.md. */
+        val SAVE_FIELDS = setOf(
+            "title", "description", "category_id", "priority_id", "status_id", "domain_id", "building_id", "service_id",
+            "introduced_on", "reminder_on", "assignment", "execution_on", "submitted_on", "is_transmitted",
+            "is_assigned_to_private", "needs_visit", "solution", "solved_on", "labour_cost", "material_cost",
+        )
+    }
 }

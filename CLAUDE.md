@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Android client (`be.marche.travaux`, Kotlin + Jetpack Compose) for the tasks of the municipal works department. Workers type the code shared by the whole team, tap their name in the list of workers, see their tasks and send feedback (real day and duration). Planners sign in with a username and password and also create, edit and delete tasks. Users with an intervention role (also signed in with a password) read the interventions of the admin panel, with its filters: the API is read-only for them.
+Android client (`be.marche.travaux`, Kotlin + Jetpack Compose) for the tasks of the municipal works department. Workers type the code shared by the whole team, tap their name in the list of workers, see their tasks and send feedback (real day and duration). Planners sign in with a username and password and also create, edit and delete tasks. Users with an intervention role (also signed in with a password) read the interventions of the admin panel, with its filters, and, except lecteurs, create, edit and delete them. Validation decisions and archiving stay in the panel.
 
 The backend is the Laravel project in `/var/www/apptravaux-laravel`. **Its `API.md` is the contract**: read it before changing anything in `data/remote/`. When it is not precise enough, the controllers, form requests and policies are in `app/Http/*/Api/` and `app/Policies/TaskPolicy.php` there.
 
@@ -51,7 +51,7 @@ Single activity, Hilt, Retrofit with kotlinx.serialization. The layering follows
 
 **Navigation.** Typed routes are in `TravauxApp.kt`. The tabs are state inside `MainScreen`, not destinations, and their view models are created there so that the badge of the "À compléter" tab is always up to date. Which tabs show depends on the account: the task tabs need `account.canSeeTasks` (a user with only an intervention role gets 403 on `/tasks`), the Interventions tab `account.canViewInterventions`.
 
-**Interventions.** Without any filter, `GET /interventions` applies the defaults of the panel's main list; sending any filter turns them all off. So `InterventionFilters` null means the main list, and `toQuery()` always sends `keyword`, even empty. `InterventionFilters.mainList()` writes those defaults out so that the filter screen starts from what the main list shows: keep it in step with `Intervention::defaultListFilters()` on the server.
+**Interventions.** Without any filter, `GET /interventions` applies the defaults of the panel's main list; sending any filter turns them all off. So `InterventionFilters` null means the main list, and `toQuery()` always sends `keyword`, even empty. `InterventionFilters.mainList()` writes those defaults out so that the filter screen starts from what the main list shows: keep it in step with `Intervention::defaultListFilters()` on the server. The "Nouvelle intervention" button follows `account.canCreateInterventions`, edit and delete follow `can_update` and `can_delete` of each intervention. `SaveIntervention` has no default values, for the same reason as `SaveEntry`. Creating sends emails to real people, even from the local server (its mailer is the city's SMTP): do not create interventions to try the app without asking. The emails are queued: `MAIL_MAILER=log` in the server's `.env` only applies once `composer run dev` (its `queue:listen`) is restarted.
 
 ## Conventions
 

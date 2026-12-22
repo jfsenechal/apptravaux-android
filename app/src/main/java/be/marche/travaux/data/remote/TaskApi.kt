@@ -11,6 +11,7 @@ import be.marche.travaux.data.remote.dto.PasswordLogin
 import be.marche.travaux.data.remote.dto.Task
 import be.marche.travaux.data.remote.dto.TaskOptions
 import be.marche.travaux.data.remote.dto.SaveEntry
+import be.marche.travaux.data.remote.dto.SaveIntervention
 import be.marche.travaux.data.remote.dto.Session
 import be.marche.travaux.data.remote.dto.WorkerCode
 import be.marche.travaux.data.remote.dto.WorkerLogin
@@ -93,4 +94,13 @@ interface TaskApi {
 
     @GET("intervention-options")
     suspend fun interventionOptions(): Envelope<InterventionOptions>
+
+    @POST("interventions")
+    suspend fun createIntervention(@Body body: SaveIntervention): Envelope<Intervention>
+
+    @PUT("interventions/{id}")
+    suspend fun updateIntervention(@Path("id") id: Long, @Body body: SaveIntervention): Envelope<Intervention>
+
+    @DELETE("interventions/{id}")
+    suspend fun deleteIntervention(@Path("id") id: Long): Response<Unit>
 }

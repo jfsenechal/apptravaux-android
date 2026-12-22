@@ -20,6 +20,8 @@ import javax.inject.Inject
 data class InterventionUiState(
     val intervention: Intervention? = null,
     val failure: ApiFailure? = null,
+    val isDeleting: Boolean = false,
+    val isDeleted: Boolean = false,
 )
 
 @HiltViewModel
@@ -38,12 +40,33 @@ class InterventionViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = interventions.intervention(id)) {
                 is ApiResult.Success -> _uiState.update { it.copy(intervention = result.data) }
-                is ApiResult.Failure -> _uiState.update {
-                    // Deleted, or no longer visible to this user: do not keep showing it.
-                    val gone = result.error == ApiFailure.NotFound || result.error == ApiFailure.Forbidden
-                    it.copy(failure = result.error, intervention = if (gone) null else it.intervention)
+                is ApiResult.Failure -> onFailure(result.error)
+            }
+        }
+    }
+
+    fun delete() {
+        if (_uiState.value.isDeleting) return
+        _uiState.update { it.copy(isDeleting = true, failure = null) }
+        viewModelScope.launch {
+            when (val result = interventions.delete(id)) {
+                is ApiResult.Success -> _uiState.update { it.copy(isDeleted = true) }
+                is ApiResult.Failure -> {
+                    _uiState.update { it.copy(isDeleting = false) }
+                    // 403 here means this user may not delete it: it is still visible.
+                    if (result.error == ApiFailure.Forbidden) {
+                        _uiState.update { it.copy(failure = result.error) }
+                    } else {
+                        onFailure(result.error)
+                    }
                 }
             }
         }
+    }
+
+    private fun onFailure(failure: ApiFailure) = _uiState.update {
+        // Deleted, or no longer visible to this user: do not keep showing it.
+        val gone = failure == ApiFailure.NotFound || failure == ApiFailure.Forbidden
+        it.copy(failure = failure, intervention = if (gone) null else it.intervention)
     }
 }

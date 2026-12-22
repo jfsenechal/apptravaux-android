@@ -39,6 +39,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -200,11 +201,16 @@ private fun FeedbackForm(entry: Task, state: FeedbackUiState, viewModel: Feedbac
             )
         }
         if (durationError) FieldError(stringResource(R.string.feedback_duration_error))
+        val focusManager = LocalFocusManager.current
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             presets.forEach { minutes ->
                 FilterChip(
                     selected = state.duration == minutes,
-                    onClick = { viewModel.onPreset(minutes) },
+                    onClick = {
+                        // The chip fills the duration: the keyboard has nothing left to type.
+                        focusManager.clearFocus()
+                        viewModel.onPreset(minutes)
+                    },
                     label = { Text(formatDuration(minutes), style = MaterialTheme.typography.titleSmall) },
                 )
             }

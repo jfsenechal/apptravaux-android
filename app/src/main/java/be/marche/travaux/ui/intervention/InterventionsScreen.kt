@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.outlined.Inbox
@@ -20,6 +21,7 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,7 +45,7 @@ import be.marche.travaux.ui.common.Notice
 import be.marche.travaux.ui.common.readableWidth
 import be.marche.travaux.ui.common.text
 
-/** The interventions the user can see, with the filters of the panel. Read-only. */
+/** The interventions the user can see, with the filters of the panel. */
 @Composable
 fun InterventionsScreen(
     state: InterventionsUiState,
@@ -58,6 +60,8 @@ fun InterventionsScreen(
     onCloseFilters: () -> Unit,
     onRetryOptions: () -> Unit,
     onOpenIntervention: (Long) -> Unit,
+    canCreate: Boolean,
+    onCreate: () -> Unit,
 ) {
     val draft = state.draft
     if (draft != null) {
@@ -75,7 +79,7 @@ fun InterventionsScreen(
             onRetryOptions = onRetryOptions,
         )
     } else {
-        InterventionList(state, onRefresh, onLoadMore, onPreset, onOpenFilters, onOpenIntervention)
+        InterventionList(state, onRefresh, onLoadMore, onPreset, onOpenFilters, onOpenIntervention, canCreate, onCreate)
     }
 }
 
@@ -88,6 +92,8 @@ private fun InterventionList(
     onPreset: (InterventionPreset) -> Unit,
     onOpenFilters: () -> Unit,
     onOpenIntervention: (Long) -> Unit,
+    canCreate: Boolean,
+    onCreate: () -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -102,6 +108,13 @@ private fun InterventionList(
                     }
                 },
             )
+        },
+        floatingActionButton = {
+            if (canCreate) {
+                FloatingActionButton(onClick = onCreate, containerColor = MaterialTheme.colorScheme.primary) {
+                    Icon(Icons.Filled.Add, stringResource(R.string.interventions_add))
+                }
+            }
         },
     ) { padding ->
         Column(
@@ -142,7 +155,7 @@ private fun InterventionList(
                     )
 
                     else -> LazyColumn(
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = if (canCreate) 96.dp else 24.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.fillMaxSize(),

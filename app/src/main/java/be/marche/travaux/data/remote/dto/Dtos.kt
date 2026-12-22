@@ -46,6 +46,7 @@ data class Account(
     @SerialName("can_manage_tasks") val canManageTasks: Boolean,
     /** Default value for the sessions stored before the interventions existed: `GET /me` corrects it. */
     @SerialName("can_view_interventions") val canViewInterventions: Boolean = false,
+    @SerialName("can_create_interventions") val canCreateInterventions: Boolean = false,
 ) {
     val isWorker: Boolean get() = type == "worker"
 
@@ -139,7 +140,7 @@ data class TeamOption(
 @Serializable
 data class PriorityRef(val id: Long, val name: String, val level: Int)
 
-/** Read-only: interventions are changed in the admin panel. */
+/** Validation decisions and archiving are only made in the admin panel. */
 @Serializable
 data class Intervention(
     val id: Long,
@@ -157,12 +158,19 @@ data class Intervention(
     val service: NamedRef? = null,
     val creator: NamedRef? = null,
     @Serializable(LocalDateSerializer::class) @SerialName("introduced_on") val introducedOn: LocalDate,
+    @Serializable(LocalDateSerializer::class) @SerialName("reminder_on") val reminderOn: LocalDate? = null,
     @Serializable(LocalDateSerializer::class) @SerialName("execution_on") val executionOn: LocalDate? = null,
+    @Serializable(LocalDateSerializer::class) @SerialName("submitted_on") val submittedOn: LocalDate? = null,
     @Serializable(LocalDateSerializer::class) @SerialName("solved_on") val solvedOn: LocalDate? = null,
+    /** Two decimals, as a string: `"45.00"`. */
+    @SerialName("labour_cost") val labourCost: String? = null,
+    @SerialName("material_cost") val materialCost: String? = null,
     @SerialName("is_transmitted") val isTransmitted: Boolean,
     @SerialName("is_assigned_to_private") val isAssignedToPrivate: Boolean,
     @SerialName("needs_visit") val needsVisit: Boolean,
     @SerialName("is_archived") val isArchived: Boolean,
+    @SerialName("can_update") val canUpdate: Boolean = false,
+    @SerialName("can_delete") val canDelete: Boolean = false,
 ) {
     val isPublished: Boolean get() = workflowState == WORKFLOW_PUBLISHED
 
@@ -174,15 +182,70 @@ data class Intervention(
 @Serializable
 data class WorkflowStateOption(val value: String, val label: String)
 
+/** See [InterventionOptions.canPickAnyStatus]. */
+@Serializable
+data class StatusOption(
+    val id: Long,
+    val name: String,
+    @SerialName("is_initial") val isInitial: Boolean = false,
+)
+
+/** What the panel preselects in a new intervention. */
+@Serializable
+data class InterventionDefaults(
+    @SerialName("category_id") val categoryId: Long? = null,
+    @SerialName("priority_id") val priorityId: Long? = null,
+    @SerialName("status_id") val statusId: Long? = null,
+)
+
 @Serializable
 data class InterventionOptions(
-    val statuses: List<NamedRef>,
+    val statuses: List<StatusOption>,
     val priorities: List<PriorityRef>,
     @SerialName("workflow_states") val workflowStates: List<WorkflowStateOption>,
     val domains: List<NamedRef>,
     val categories: List<NamedRef>,
     val buildings: List<NamedRef>,
+    val services: List<NamedRef> = emptyList(),
     val creators: List<NamedRef>,
+    val defaults: InterventionDefaults = InterventionDefaults(),
+    /**
+     * False for auteurs and contributeurs: they can only pick an initial status, or keep the current one.
+     * True when missing, as before the flag existed: the server still checks the status.
+     */
+    @SerialName("can_pick_any_status") val canPickAnyStatus: Boolean = true,
+) {
+    /** The statuses this user may choose for an intervention now in [current] (null when creating). */
+    fun statusesFor(current: Long?): List<StatusOption> =
+        if (canPickAnyStatus) statuses else statuses.filter { it.isInitial || it.id == current }
+}
+
+/**
+ * No default values here: an update replaces the whole intervention, and a field left out is cleared.
+ * The costs are sent as typed, with a dot: `"45.5"`; the server accepts numeric strings.
+ */
+@Serializable
+data class SaveIntervention(
+    val title: String,
+    val description: String,
+    @SerialName("category_id") val categoryId: Long,
+    @SerialName("priority_id") val priorityId: Long,
+    @SerialName("status_id") val statusId: Long,
+    @SerialName("domain_id") val domainId: Long?,
+    @SerialName("building_id") val buildingId: Long?,
+    @SerialName("service_id") val serviceId: Long?,
+    @Serializable(LocalDateSerializer::class) @SerialName("introduced_on") val introducedOn: LocalDate,
+    @Serializable(LocalDateSerializer::class) @SerialName("reminder_on") val reminderOn: LocalDate?,
+    val assignment: String?,
+    @Serializable(LocalDateSerializer::class) @SerialName("execution_on") val executionOn: LocalDate?,
+    @Serializable(LocalDateSerializer::class) @SerialName("submitted_on") val submittedOn: LocalDate?,
+    @SerialName("is_transmitted") val isTransmitted: Boolean,
+    @SerialName("is_assigned_to_private") val isAssignedToPrivate: Boolean,
+    @SerialName("needs_visit") val needsVisit: Boolean,
+    val solution: String?,
+    @Serializable(LocalDateSerializer::class) @SerialName("solved_on") val solvedOn: LocalDate?,
+    @SerialName("labour_cost") val labourCost: String?,
+    @SerialName("material_cost") val materialCost: String?,
 )
 
 @Serializable

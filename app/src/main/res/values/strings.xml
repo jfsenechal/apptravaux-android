@@ -167,6 +167,47 @@
     <string name="intervention_is_archived">Archivée</string>
     <string name="intervention_yes">Oui</string>
     <string name="intervention_no">Non</string>
+    <string name="intervention_reminder_on">Rappel le</string>
+    <string name="intervention_submitted_on">Soumis le</string>
+    <string name="intervention_labour_cost">Coût main d’œuvre</string>
+    <string name="intervention_material_cost">Coût matériel</string>
+    <string name="intervention_cost">%1$s €</string>
+    <string name="intervention_edit">Modifier l’intervention</string>
+    <string name="intervention_delete">Supprimer l’intervention</string>
+    <string name="intervention_delete_title">Supprimer cette intervention ?</string>
+    <string name="intervention_delete_text">Ses documents seront supprimés avec elle. Cette action est définitive.</string>
+    <string name="intervention_deleted">Intervention supprimée</string>
+    <string name="interventions_add">Nouvelle intervention</string>
+
+    <!-- Intervention form, with the labels of the panel's form -->
+    <string name="intervention_form_create_title">Nouvelle intervention</string>
+    <string name="intervention_form_edit_title">Modifier l’intervention</string>
+    <string name="intervention_form_request">Demande</string>
+    <string name="intervention_form_assignment">Affectation</string>
+    <string name="intervention_form_solution">Solution et coûts</string>
+    <string name="intervention_form_title">Intitulé</string>
+    <string name="intervention_form_title_error">Au moins 5 caractères.</string>
+    <string name="intervention_form_description_error">La description est obligatoire.</string>
+    <string name="intervention_form_category_error">Choisissez une catégorie.</string>
+    <string name="intervention_form_priority_error">Choisissez une priorité.</string>
+    <string name="intervention_form_status_error">Choisissez un état.</string>
+    <string name="intervention_form_status_initial_error">Vous ne pouvez choisir que l’état initial.</string>
+    <string name="intervention_form_choice_error">Ce choix n’existe plus. Choisissez-en un autre.</string>
+    <string name="intervention_form_date_error">Date refusée par le serveur.</string>
+    <string name="intervention_form_none">Aucun</string>
+    <string name="intervention_form_introduced_on">Date d’introduction</string>
+    <string name="intervention_form_reminder_on">Date de rappel</string>
+    <string name="intervention_form_execution_on">À réaliser à partir du</string>
+    <string name="intervention_form_submitted_on">Soumis le</string>
+    <string name="intervention_form_solved_on">Date de solution</string>
+    <string name="intervention_form_no_date">Pas de date</string>
+    <string name="intervention_form_transmitted">Transmis</string>
+    <string name="intervention_form_assigned_private">Affecté à un privé</string>
+    <string name="intervention_form_needs_visit">Besoin d’une visite</string>
+    <string name="intervention_form_needs_visit_help">Une visite sur place est nécessaire</string>
+    <string name="intervention_form_cost_error">Un montant en euros, avec au plus 2 décimales.</string>
+    <string name="intervention_form_search_service">Rechercher un service</string>
+    <string name="intervention_form_saved">Intervention enregistrée</string>
 
     <!-- Retour -->
     <string name="feedback_title">Retour</string>

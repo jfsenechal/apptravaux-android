@@ -56,6 +56,7 @@ fun MainScreen(
     onFeedback: (Long) -> Unit,
     onCreateTask: (LocalDate) -> Unit,
     onOpenIntervention: (Long) -> Unit,
+    onCreateIntervention: () -> Unit,
     weekViewModel: WeekViewModel = hiltViewModel(),
     reportViewModel: ReportViewModel = hiltViewModel(),
     interventionsViewModel: InterventionsViewModel = hiltViewModel(),
@@ -148,6 +149,8 @@ fun MainScreen(
                     onCloseFilters = interventionsViewModel::closeFilters,
                     onRetryOptions = interventionsViewModel::loadOptions,
                     onOpenIntervention = onOpenIntervention,
+                    canCreate = account.canCreateInterventions,
+                    onCreate = onCreateIntervention,
                 )
 
                 Tab.ACCOUNT -> AccountScreen(account)

@@ -17,6 +17,7 @@ import be.marche.travaux.data.repository.AuthRepository
 import be.marche.travaux.ui.auth.LoginScreen
 import be.marche.travaux.ui.feedback.FeedbackScreen
 import be.marche.travaux.ui.form.TaskFormScreen
+import be.marche.travaux.ui.intervention.InterventionFormScreen
 import be.marche.travaux.ui.intervention.InterventionScreen
 import be.marche.travaux.ui.main.MainScreen
 import be.marche.travaux.ui.task.TaskScreen
@@ -34,6 +35,10 @@ data class TaskRoute(val id: Long)
 
 @Serializable
 data class InterventionRoute(val id: Long)
+
+/** Creates an intervention, or changes the intervention [id]. */
+@Serializable
+data class InterventionFormRoute(val id: Long? = null)
 
 @Serializable
 data class FeedbackRoute(val id: Long)
@@ -76,6 +81,7 @@ private fun SignedInNavigation(account: Account) {
                     navController.navigate(TaskFormRoute(date = date.toString())) { launchSingleTop = true }
                 },
                 onOpenIntervention = { navController.navigate(InterventionRoute(it)) { launchSingleTop = true } },
+                onCreateIntervention = { navController.navigate(InterventionFormRoute()) { launchSingleTop = true } },
             )
         }
         composable<TaskRoute> {
@@ -87,7 +93,14 @@ private fun SignedInNavigation(account: Account) {
             )
         }
         composable<InterventionRoute> {
-            InterventionScreen(onBack = dropUnlessResumed { navController.popBackStack() })
+            InterventionScreen(
+                onBack = dropUnlessResumed { navController.popBackStack() },
+                onEdit = { navController.navigate(InterventionFormRoute(id = it)) { launchSingleTop = true } },
+                onDeleted = { navController.popBackStack(MainRoute, inclusive = false) },
+            )
+        }
+        composable<InterventionFormRoute> {
+            InterventionFormScreen(onDone = dropUnlessResumed { navController.popBackStack() })
         }
         composable<FeedbackRoute> {
             FeedbackScreen(onDone = dropUnlessResumed { navController.popBackStack() })
