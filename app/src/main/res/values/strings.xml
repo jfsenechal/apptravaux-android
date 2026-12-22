@@ -43,13 +43,14 @@
     <string name="login_show_password">Afficher le mot de passe</string>
     <string name="login_hide_password">Masquer le mot de passe</string>
     <string name="login_submit">Se connecter</string>
-    <string name="login_use_password">Je gère les tâches</string>
+    <string name="login_use_password">Je gère les tâches ou les interventions</string>
     <string name="login_use_worker">Je suis ouvrier</string>
-    <string name="login_no_access">Votre compte n’a pas accès aux tâches.</string>
+    <string name="login_no_access">Votre compte n’a pas accès aux tâches ni aux interventions.</string>
 
     <!-- Navigation -->
     <string name="nav_week">Tâches</string>
     <string name="nav_report">À compléter</string>
+    <string name="nav_interventions">Interventions</string>
     <string name="nav_account">Compte</string>
 
     <!-- Semaine -->
@@ -98,6 +99,74 @@
     <string name="task_delete_text">Elle disparaîtra des tâches de tous les ouvriers. Cette action est définitive.</string>
     <string name="task_delete_confirm">Supprimer</string>
     <string name="task_deleted">Tâche supprimée</string>
+
+    <!-- Interventions -->
+    <string name="interventions_title">Interventions</string>
+    <string name="interventions_filters">Filtres</string>
+    <string name="interventions_filters_close">Fermer les filtres sans les appliquer</string>
+    <string name="interventions_preset_main">Liste principale</string>
+    <string name="interventions_preset_awaiting">À valider</string>
+    <string name="interventions_preset_postponed">Reportées</string>
+    <string name="interventions_preset_custom">Filtres personnalisés</string>
+    <string name="interventions_empty_title">Aucune intervention</string>
+    <string name="interventions_empty_text">Aucune intervention ne correspond à ces filtres.</string>
+    <plurals name="interventions_count">
+        <item quantity="one">%d intervention</item>
+        <item quantity="many">%d interventions</item>
+        <item quantity="other">%d interventions</item>
+    </plurals>
+    <string name="interventions_reset">Réinitialiser</string>
+    <string name="interventions_apply">Afficher les interventions</string>
+    <string name="interventions_all">Toutes</string>
+    <string name="interventions_keyword">Mot clef</string>
+    <string name="interventions_keyword_help">Cherché dans le titre, la description et l’affectation.</string>
+    <string name="interventions_sort">Tri</string>
+    <string name="interventions_sort_default">Priorité, puis les plus anciennes</string>
+    <string name="interventions_sort_newest">Les plus récentes</string>
+    <string name="interventions_sort_oldest">Les plus anciennes</string>
+    <string name="interventions_sort_number">Numéro décroissant</string>
+    <string name="interventions_sort_title">Titre</string>
+    <string name="interventions_sort_execution">Date d’exécution</string>
+    <string name="interventions_status">État</string>
+    <string name="interventions_priority">Priorité</string>
+    <string name="interventions_postponed">Reportées</string>
+    <string name="interventions_postponed_only">Seulement</string>
+    <string name="interventions_postponed_without">Sans</string>
+    <string name="interventions_introduced">Introduite</string>
+    <string name="interventions_introduced_from">Du</string>
+    <string name="interventions_introduced_until">Au</string>
+    <string name="interventions_clear_date">Effacer la date « %1$s »</string>
+    <string name="interventions_awaiting_validation">Seulement celles qui attendent ma validation</string>
+    <string name="interventions_search_category">Rechercher une catégorie</string>
+    <string name="interventions_search_domain">Rechercher un type</string>
+    <string name="interventions_search_building">Rechercher un bâtiment</string>
+    <string name="interventions_search_creator">Rechercher une personne</string>
+
+    <!-- Intervention -->
+    <string name="intervention_title">Intervention</string>
+    <string name="intervention_number">N° %1$d</string>
+    <string name="intervention_introduced_short">Introduite le %1$s</string>
+    <string name="intervention_gone">Cette intervention a été supprimée ou vous ne pouvez plus la voir.</string>
+    <string name="intervention_archived">Archivée</string>
+    <string name="intervention_private">Privé</string>
+    <string name="intervention_description">Description</string>
+    <string name="intervention_assignment">Affectation</string>
+    <string name="intervention_solution">Solution</string>
+    <string name="intervention_building">Bâtiment</string>
+    <string name="intervention_domain">Type</string>
+    <string name="intervention_category">Catégorie</string>
+    <string name="intervention_service">Service</string>
+    <string name="intervention_workflow">Validation</string>
+    <string name="intervention_creator">Encodé par</string>
+    <string name="intervention_introduced_on">Introduite le</string>
+    <string name="intervention_execution_on">Exécution prévue le</string>
+    <string name="intervention_solved_on">Résolue le</string>
+    <string name="intervention_transmitted">Transmise</string>
+    <string name="intervention_needs_visit">Visite nécessaire</string>
+    <string name="intervention_assigned_private">Affectée à un privé</string>
+    <string name="intervention_is_archived">Archivée</string>
+    <string name="intervention_yes">Oui</string>
+    <string name="intervention_no">Non</string>
 
     <!-- Retour -->
     <string name="feedback_title">Retour</string>

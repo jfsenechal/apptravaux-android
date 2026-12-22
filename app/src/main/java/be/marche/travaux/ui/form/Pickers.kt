@@ -110,6 +110,25 @@ fun LocationPicker(suggestions: List<String>, onPick: (String) -> Unit, onDismis
     }
 }
 
+/** One item of [options], or none with [noneLabel]. */
+@Composable
+fun OptionPicker(
+    options: List<NamedRef>,
+    noneLabel: String,
+    placeholder: String,
+    onPick: (Long?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val keyed = remember(options) { options.map { it to it.name.searchKey() } }
+    val results = remember(keyed, query) { search(keyed, query) }
+
+    PickerSheet(query, { query = it }, placeholder, onDismiss) {
+        if (query.isBlank()) item(key = "none") { PickRow(noneLabel, isCustom = true) { onPick(null) } }
+        items(results, key = { it.id }) { option -> PickRow(option.name) { onPick(option.id) } }
+    }
+}
+
 @Composable
 private fun PickRow(text: String, isCustom: Boolean = false, onClick: () -> Unit) {
     TextButton(

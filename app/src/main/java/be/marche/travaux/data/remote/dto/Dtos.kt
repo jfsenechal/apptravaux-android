@@ -44,8 +44,13 @@ data class Account(
     val id: Long,
     val name: String,
     @SerialName("can_manage_tasks") val canManageTasks: Boolean,
+    /** Default value for the sessions stored before the interventions existed: `GET /me` corrects it. */
+    @SerialName("can_view_interventions") val canViewInterventions: Boolean = false,
 ) {
     val isWorker: Boolean get() = type == "worker"
+
+    /** A user with only an intervention role gets 403 on the tasks. */
+    val canSeeTasks: Boolean get() = isWorker || canManageTasks
 }
 
 @Serializable
@@ -129,6 +134,55 @@ data class TeamOption(
     val name: String,
     @SerialName("default_eligible") val defaultEligible: Boolean,
     @SerialName("employee_ids") val employeeIds: List<Long>,
+)
+
+@Serializable
+data class PriorityRef(val id: Long, val name: String, val level: Int)
+
+/** Read-only: interventions are changed in the admin panel. */
+@Serializable
+data class Intervention(
+    val id: Long,
+    val title: String,
+    val description: String? = null,
+    val assignment: String? = null,
+    val solution: String? = null,
+    val priority: PriorityRef? = null,
+    val status: NamedRef? = null,
+    @SerialName("workflow_state") val workflowState: String,
+    @SerialName("workflow_state_label") val workflowStateLabel: String,
+    val domain: NamedRef? = null,
+    val category: NamedRef? = null,
+    val building: NamedRef? = null,
+    val service: NamedRef? = null,
+    val creator: NamedRef? = null,
+    @Serializable(LocalDateSerializer::class) @SerialName("introduced_on") val introducedOn: LocalDate,
+    @Serializable(LocalDateSerializer::class) @SerialName("execution_on") val executionOn: LocalDate? = null,
+    @Serializable(LocalDateSerializer::class) @SerialName("solved_on") val solvedOn: LocalDate? = null,
+    @SerialName("is_transmitted") val isTransmitted: Boolean,
+    @SerialName("is_assigned_to_private") val isAssignedToPrivate: Boolean,
+    @SerialName("needs_visit") val needsVisit: Boolean,
+    @SerialName("is_archived") val isArchived: Boolean,
+) {
+    val isPublished: Boolean get() = workflowState == WORKFLOW_PUBLISHED
+
+    companion object {
+        const val WORKFLOW_PUBLISHED = "published"
+    }
+}
+
+@Serializable
+data class WorkflowStateOption(val value: String, val label: String)
+
+@Serializable
+data class InterventionOptions(
+    val statuses: List<NamedRef>,
+    val priorities: List<PriorityRef>,
+    @SerialName("workflow_states") val workflowStates: List<WorkflowStateOption>,
+    val domains: List<NamedRef>,
+    val categories: List<NamedRef>,
+    val buildings: List<NamedRef>,
+    val creators: List<NamedRef>,
 )
 
 @Serializable

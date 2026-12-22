@@ -19,6 +19,9 @@ fun LocalDate.formatDay(): String = format(dayFormat)
 /** "mercredi 15 avril 2026" */
 fun LocalDate.formatDayWithYear(): String = format(dayWithYearFormat)
 
+/** "15 avril 2026" */
+fun LocalDate.formatDate(): String = format(dayMonthYearFormat)
+
 fun LocalDate.startOfWeek(): LocalDate = with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
 /** "13 – 19 avril 2026" or "30 mars – 5 avril 2026", from the Monday. */

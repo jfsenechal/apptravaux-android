@@ -20,6 +20,7 @@ class AuthRepository @Inject constructor(
     private val api: TaskApi,
     private val sessions: SessionManager,
     private val tasks: TaskRepository,
+    private val interventions: InterventionRepository,
 ) {
     val state: StateFlow<AuthState> = sessions.state
 
@@ -85,12 +86,14 @@ class AuthRepository @Inject constructor(
         safeApiCall { api.logout().throwIfFailed() }
         sessions.signOut()
         tasks.forget()
+        interventions.forget()
     }
 
     private suspend fun login(block: suspend () -> Session): ApiResult<Session> {
         val result = safeApiCall(block)
         if (result is ApiResult.Success) {
             tasks.forget()
+            interventions.forget()
             sessions.signIn(result.data)
         }
         return result

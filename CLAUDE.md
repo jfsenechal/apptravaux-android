@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Android client (`be.marche.travaux`, Kotlin + Jetpack Compose) for the tasks of the municipal works department. Workers type the code shared by the whole team, tap their name in the list of workers, see their tasks and send feedback (real day and duration). Planners sign in with a username and password and also create, edit and delete tasks.
+Android client (`be.marche.travaux`, Kotlin + Jetpack Compose) for the tasks of the municipal works department. Workers type the code shared by the whole team, tap their name in the list of workers, see their tasks and send feedback (real day and duration). Planners sign in with a username and password and also create, edit and delete tasks. Users with an intervention role (also signed in with a password) read the interventions of the admin panel, with its filters: the API is read-only for them.
 
 The backend is the Laravel project in `/var/www/apptravaux-laravel`. **Its `API.md` is the contract**: read it before changing anything in `data/remote/`. When it is not precise enough, the controllers, form requests and policies are in `app/Http/*/Api/` and `app/Policies/TaskPolicy.php` there.
 
@@ -49,7 +49,9 @@ Single activity, Hilt, Retrofit with kotlinx.serialization. The layering follows
 
 **Refreshing.** There is no event bus. `MainScreen` and `TaskScreen` reload in `LifecycleResumeEffect`, which is how lists get up to date after coming back from a feedback or a form. `TaskRepository.known(id)` shows a task already received while it is read again. `FeedbackViewModel` and `TaskFormViewModel` always read the task first, because someone else may have changed it.
 
-**Navigation.** Typed routes are in `TravauxApp.kt`. The three tabs are state inside `MainScreen`, not destinations, and their view models are created there so that the badge of the "À compléter" tab is always up to date.
+**Navigation.** Typed routes are in `TravauxApp.kt`. The tabs are state inside `MainScreen`, not destinations, and their view models are created there so that the badge of the "À compléter" tab is always up to date. Which tabs show depends on the account: the task tabs need `account.canSeeTasks` (a user with only an intervention role gets 403 on `/tasks`), the Interventions tab `account.canViewInterventions`.
+
+**Interventions.** Without any filter, `GET /interventions` applies the defaults of the panel's main list; sending any filter turns them all off. So `InterventionFilters` null means the main list, and `toQuery()` always sends `keyword`, even empty. `InterventionFilters.mainList()` writes those defaults out so that the filter screen starts from what the main list shows: keep it in step with `Intervention::defaultListFilters()` on the server.
 
 ## Conventions
 

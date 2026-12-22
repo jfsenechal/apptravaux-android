@@ -3,6 +3,8 @@ package be.marche.travaux.data.remote
 import be.marche.travaux.data.remote.dto.Account
 import be.marche.travaux.data.remote.dto.Envelope
 import be.marche.travaux.data.remote.dto.Feedback
+import be.marche.travaux.data.remote.dto.Intervention
+import be.marche.travaux.data.remote.dto.InterventionOptions
 import be.marche.travaux.data.remote.dto.NamedRef
 import be.marche.travaux.data.remote.dto.Page
 import be.marche.travaux.data.remote.dto.PasswordLogin
@@ -20,6 +22,7 @@ import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
+import retrofit2.http.QueryMap
 import java.time.LocalDate
 
 /** Documented in API.md of apptravaux-laravel. */
@@ -72,4 +75,22 @@ interface TaskApi {
 
     @DELETE("tasks/{id}")
     suspend fun delete(@Path("id") id: Long): Response<Unit>
+
+    /**
+     * [filters] as built by `InterventionFilters.toQuery()`: an empty map gives the panel's main list.
+     * [statuses] are sent as `status[]=1&status[]=2`.
+     */
+    @GET("interventions")
+    suspend fun interventions(
+        @QueryMap filters: Map<String, String>,
+        @Query("status[]") statuses: List<Long>,
+        @Query("sort") sort: String?,
+        @Query("page") page: Int,
+    ): Page<Intervention>
+
+    @GET("interventions/{id}")
+    suspend fun intervention(@Path("id") id: Long): Envelope<Intervention>
+
+    @GET("intervention-options")
+    suspend fun interventionOptions(): Envelope<InterventionOptions>
 }

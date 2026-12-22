@@ -17,6 +17,7 @@ import be.marche.travaux.data.repository.AuthRepository
 import be.marche.travaux.ui.auth.LoginScreen
 import be.marche.travaux.ui.feedback.FeedbackScreen
 import be.marche.travaux.ui.form.TaskFormScreen
+import be.marche.travaux.ui.intervention.InterventionScreen
 import be.marche.travaux.ui.main.MainScreen
 import be.marche.travaux.ui.task.TaskScreen
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -30,6 +31,9 @@ data object MainRoute
 
 @Serializable
 data class TaskRoute(val id: Long)
+
+@Serializable
+data class InterventionRoute(val id: Long)
 
 @Serializable
 data class FeedbackRoute(val id: Long)
@@ -71,6 +75,7 @@ private fun SignedInNavigation(account: Account) {
                 onCreateTask = { date ->
                     navController.navigate(TaskFormRoute(date = date.toString())) { launchSingleTop = true }
                 },
+                onOpenIntervention = { navController.navigate(InterventionRoute(it)) { launchSingleTop = true } },
             )
         }
         composable<TaskRoute> {
@@ -80,6 +85,9 @@ private fun SignedInNavigation(account: Account) {
                 onFeedback = { navController.navigate(FeedbackRoute(it)) { launchSingleTop = true } },
                 onEdit = { navController.navigate(TaskFormRoute(id = it)) { launchSingleTop = true } },
             )
+        }
+        composable<InterventionRoute> {
+            InterventionScreen(onBack = dropUnlessResumed { navController.popBackStack() })
         }
         composable<FeedbackRoute> {
             FeedbackScreen(onDone = dropUnlessResumed { navController.popBackStack() })
